@@ -31,12 +31,12 @@ private:
 
 public:
     /**
-     * @brief Default constructor.
+     * @brief Creates an empty person with ID -1, centroid (0, 0) and all shape values 0.
      */
     Person();
 
     /**
-     * @brief Constructor with ID and contour.
+     * @brief Creates a person from a contour and computes its shape properties.
      * @param id Unique ID of the track.
      * @param contour Contour of the object.
      */
@@ -67,7 +67,7 @@ public:
     const std::vector<cv::Point>& getContour() const;
 
     /**
-     * @brief Sets the contour of the object and computes dependent properties.
+     * @brief Sets the contour and updates the shape properties and the HSV histogram.
      * @param contour Vector of the points that define the contour.
      * @param frame The current video frame.
      */
@@ -147,7 +147,7 @@ public:
 
     // Feature extraction methods
     /**
-     * @brief Computes the properties of the contour (area, aspect ratio, compactness).
+     * @brief Computes area, bounding box, centroid, aspect ratio and compactness (4π·area / perimeter²).
      */
     void calculateProperties();
 

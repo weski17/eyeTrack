@@ -13,7 +13,7 @@
 #include <opencv2/opencv.hpp>
 #define MAX_NUMBER_OF_ITEMS 4 ///< Number of menu options
 
-// Enum for the menu options
+/// Menu options, in the order in which they are shown.
 enum MenuOption { BackgroundSubtraction = 0, SingleMode, MultiMode, Exit };
 
 /**
@@ -66,6 +66,8 @@ public:
      * @brief Processes user events and triggers menu options.
      * @param window Reference to the window
      * @param pipeline Reference to the background subtraction pipeline
+     * @param tracking Single-object tracking pipeline (Single Mode creates its own)
+     * @param multiTracking Multi-object tracker used by Multi Mode
      * @param cap Video source to process
      * @param groundTruthMask Ground truth mask for background subtraction
      */
@@ -83,6 +85,8 @@ private:
      * @param selectedOption The chosen menu option
      * @param window Reference to the window
      * @param pipeline Reference to the background subtraction pipeline
+     * @param tracking Single-object tracking pipeline (Single Mode creates its own)
+     * @param multiTracking Multi-object tracker used by Multi Mode
      * @param cap Video source to process
      * @param groundTruthMask Ground truth mask for background subtraction
      */

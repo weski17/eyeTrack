@@ -68,7 +68,7 @@ struct BoundingBox {
 class MultiTracking {
 public:
     /**
-     * @brief Constructor. Initializes the tracking class.
+     * @brief Creates a tracker without tracks; track IDs start at 0.
      */
     MultiTracking();
 
@@ -109,7 +109,7 @@ public:
     /**
      * @brief Loads the ground truth data from an XML file.
      * @param xmlFilePath Path to the XML file with the ground truth data.
-     * @param frameCounter Reference to the frame counter (unused and can be removed).
+     * @param frameCounter Reference to the frame counter (unused).
      *
      * Uses TinyXML2 to load the XML file and stores the bounding boxes of every frame
      * in the `groundTruthData` map.
@@ -159,7 +159,8 @@ public:
      * @brief Computes the Mean Average Precision (mAP) of the tracking.
      * @return The computed mAP value.
      *
-     * The mAP is an average of the Average Precision (AP) over all classes or objects.
+     * Sums the Average Precision (AP) of every frame at an IoU threshold of 0.5.
+     * @note The sum is divided by the number of ground truth boxes, not of frames.
      */
     float calculateMeanAveragePrecision();
 
@@ -182,7 +183,7 @@ private:
     std::vector<int> hungarianAlgorithm(const std::vector<std::vector<double>>& costMatrix);
 
     /**
-     * @brief Compares two HSV histograms.
+     * @brief Compares two HSV histograms by correlation.
      * @param hist1 First histogram.
      * @param hist2 Second histogram.
      * @return Similarity value between the histograms.
@@ -190,7 +191,7 @@ private:
     double compareHistograms(const cv::Mat& hist1, const cv::Mat& hist2);
 
     /**
-     * @brief Computes the HSV histogram of a given contour.
+     * @brief Computes the normalized hue/saturation histogram of the bounding box of a contour.
      * @param frame The current video frame.
      * @param contour The contour to analyse.
      * @return HSV histogram of the contour.
@@ -205,7 +206,7 @@ private:
     cv::Mat applyKnn(const cv::Mat& frame);
 
     /**
-     * @brief Finds contours in the given mask.
+     * @brief Finds the external contours of the mask with an area of at least MIN_AREA.
      * @param mask The binary mask.
      * @return A vector of all contours found and filtered.
      */
@@ -219,18 +220,19 @@ private:
     void applyOpticalFlow(const cv::Mat& frame, std::vector<std::vector<cv::Point>>& contours);
 
     /**
-     * @brief Initializes a Kalman filter for the given person.
+     * @brief Creates a constant acceleration Kalman filter (x, y, dx, dy, ddx, ddy) for a track.
      * @param person The person to track.
      */
     void initializeKalmanFilter(Person& person);
 
     /**
-     * @brief Updates the states of all Kalman filters.
+     * @brief Predicts every filter, corrects it with the centroid of its track and stores the result there.
      */
     void updateKalmanFilters();
 
     /**
-     * @brief Assigns detected contours to the existing tracks.
+     * @brief Assigns contours to tracks by distance, area, aspect ratio and colour histogram;
+     *        unassigned contours become new tracks.
      * @param contours The contours to assign.
      * @param frame The current video frame.
      */

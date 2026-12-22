@@ -8,17 +8,15 @@
 #include <cmath>
 #include <numeric>
 
-// Global variables for ground truth generation
-static cv::Mat prevFrame; // Previous frame
+// State of the ground truth generation
+static cv::Mat prevFrame; // Unused
 static std::vector<std::vector<cv::Point>> groundTruthContours;
 
-// Constructor
 TrackingPipeline::TrackingPipeline() : trackedPerson(-1, std::vector<cv::Point>()), isTracking(false) {
     backgroundSubtraction = BackgroundSubtractionPipeline();
-    initializeKalmanFilter(); // Initialize the Kalman filter
+    initializeKalmanFilter();
 }
 
-// Destructor
 TrackingPipeline::~TrackingPipeline() {}
 
 // Initialize the Kalman filter
@@ -38,51 +36,45 @@ void TrackingPipeline::initializeKalmanFilter() {
     kalmanFilter.errorCovPost = cv::Mat::eye(4, 4, CV_32F);
 }
 
-// Compute the position error
+// Euclidean distance between the two centroids
 double TrackingPipeline::computePositionError(const cv::Point& predictedCentroid,
                                               const cv::Point& groundTruthCentroid) {
     return cv::norm(predictedCentroid - groundTruthCentroid);
 }
 
-// Compute the F-score
+// Harmonic mean of precision and recall
 double TrackingPipeline::calculateFScore(double precision, double recall) {
     return (2 * precision * recall) / (precision + recall);
 }
 
-// Evaluate the tracking
+// Compares the tracked box with the reference box
 void TrackingPipeline::evaluateTrackingResults() {
     if (groundTruthContours.empty() || trackedPerson.getContour().empty()) {
         return;
     }
 
     // The reference is always the first stored contour
-    // Compute the bounding boxes
     cv::Rect predictedBox = cv::boundingRect(trackedPerson.getContour());
     cv::Rect groundTruthBox = cv::boundingRect(groundTruthContours[0]);
 
-    // Compute the centres of the bounding boxes
     cv::Point predictedCentroid((predictedBox.tl() + predictedBox.br()) / 2);
     cv::Point groundTruthCentroid((groundTruthBox.tl() + groundTruthBox.br()) / 2);
 
-    // Compute the position error
     double pe = computePositionError(predictedCentroid, groundTruthCentroid);
     peValues.push_back(pe);
 
-    // Compute precision, recall and F-score
     double intersectionArea = (predictedBox & groundTruthBox).area();
     double precision = intersectionArea / predictedBox.area();
     double recall = intersectionArea / groundTruthBox.area();
     double fScore = calculateFScore(precision, recall);
 
-    // Store the results
     fScores.push_back(fScore);
 }
 
-// Generate ground truth
+// Stores the largest contour of the frame as a reference
 void TrackingPipeline::generateGroundTruth(const cv::Mat& frame) {
     cv::Mat fgMask = applyKnn(frame);
 
-    // Find contours
     std::vector<std::vector<cv::Point>> contours;
     cv::findContours(fgMask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
 
@@ -106,7 +98,7 @@ void TrackingPipeline::generateGroundTruth(const cv::Mat& frame) {
     }
 }
 
-// Background subtraction
+// Foreground mask: preprocessing, KNN, cleanup
 cv::Mat TrackingPipeline::applyKnn(const cv::Mat& frame) {
     cv::Mat preprocessed = backgroundSubtraction.applyPreprocessing(frame);
     cv::Mat knn = backgroundSubtraction.applyKNN(preprocessed);
@@ -119,7 +111,6 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
 
     cv::Mat fgMask = applyKnn(frame);
 
-    // Find contours
     std::vector<std::vector<cv::Point>> contours;
     cv::findContours(fgMask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
 
@@ -137,10 +128,9 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
     if (!largestContour.empty()) {
         isTracking = true;
 
-        // Extract keypoints from the largest contour
         extractKeypoints(largestContour);
 
-        // Apply optical flow to refine the keypoints
+        // Refine the keypoints with optical flow
         // Note: the points come from the current frame but are passed to Lucas-Kanade
         // as positions in the previous frame.
         applyOpticalFlow(frame);
@@ -155,7 +145,6 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
             meanPoint.x /= trackedPoints.size();
             meanPoint.y /= trackedPoints.size();
 
-            // Update the Kalman filter
             updateKalmanFilter(cv::Point(static_cast<int>(meanPoint.x), static_cast<int>(meanPoint.y)));
         }
 
@@ -172,7 +161,7 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
     }
 }
 
-// Extract keypoints from the contour
+// Samples every n-th contour point
 void TrackingPipeline::extractKeypoints(const std::vector<cv::Point>& contour) {
     std::vector<cv::Point2f> contourKeypoints;
     int step = std::max(1, static_cast<int>(contour.size() / 100));
@@ -182,7 +171,7 @@ void TrackingPipeline::extractKeypoints(const std::vector<cv::Point>& contour) {
     trackedPoints = contourKeypoints;
 }
 
-// Apply optical flow
+// Lucas-Kanade from the previous to the current grayscale image
 void TrackingPipeline::applyOpticalFlow(const cv::Mat& frame) {
     if (!prevGrayFrame.empty() && !trackedPoints.empty()) {
         std::vector<uchar> status;
@@ -208,7 +197,7 @@ void TrackingPipeline::applyOpticalFlow(const cv::Mat& frame) {
     }
 }
 
-// Update the Kalman filter
+// Kalman step: the prediction becomes the new centroid
 void TrackingPipeline::updateKalmanFilter(const cv::Point& measuredPoint) {
     cv::Mat measurement = (cv::Mat_<float>(2, 1) << measuredPoint.x, measuredPoint.y);
     // Correct with the measurement first, then predict the next step
@@ -218,7 +207,7 @@ void TrackingPipeline::updateKalmanFilter(const cv::Point& measuredPoint) {
     trackedPerson.setCentroid(predictedPoint);
 }
 
-// Process a frame
+// Entry point per frame
 void TrackingPipeline::processFrame(cv::Mat& frame) {
     // The writer is opened once but never written to. It is still a
     // prerequisite: if the file cannot be opened, no tracking takes place.
@@ -226,7 +215,6 @@ void TrackingPipeline::processFrame(cv::Mat& frame) {
     static bool isWriterInitialized = false;
     const std::string outputPath = "data/output/video2.avi";
 
-    // Initialize the VideoWriter
     if (!isWriterInitialized) {
         int codec = cv::VideoWriter::fourcc('M', 'J', 'P', 'G');
         double fps = 30;
@@ -239,34 +227,29 @@ void TrackingPipeline::processFrame(cv::Mat& frame) {
         isWriterInitialized = true;
     }
 
-    // Tracking and visualization logic
-
     detectAndTrackPersons(frame);
     visualizeResults(frame);
 }
 
-// No visualization any more: the contour is only used internally (collisions)
+// Draws nothing: the contour is only used internally (collisions)
 void TrackingPipeline::visualizeResults(cv::Mat& frame) {
     if (!isTracking) {
-        return; // No visualization if tracking is not active
+        return;
     }
 
-    // The green contour is no longer drawn
     const std::vector<cv::Point>& contour = trackedPerson.getContour();
     if (!contour.empty()) {
-        // Removed: cv::drawContours(frame, {contour}, -1, cv::Scalar(0, 255, 0), 2);
-        // The contour stays available internally for tracking
+        // Intentionally empty
     }
 }
 
-// Evaluate a frame
+// Evaluation hook (currently without callers)
 void TrackingPipeline::evaluateFrame(cv::Mat& frame) {
     if (!groundTruthContours.empty()) {
         evaluateTrackingResults();
     }
 }
 
-// Get the contour of the tracked person
 const std::vector<cv::Point>& TrackingPipeline::getTrackedContour() const {
     return trackedPerson.getContour();
 }

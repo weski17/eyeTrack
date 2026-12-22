@@ -14,7 +14,7 @@ GameLogic::~GameLogic() {}
 
 // One round: read the camera frame, track the person, draw balls, score hits, display
 void GameLogic::runSingleMode(cv::VideoCapture& cap) {
-    // Create a resizable OpenCV window
+    // Resizable window
     cv::namedWindow("Single Mode", cv::WINDOW_NORMAL);
 
     cv::Mat frame;
@@ -29,53 +29,44 @@ void GameLogic::runSingleMode(cv::VideoCapture& cap) {
         }
 
         try {
-            // Process the frame with the tracking pipeline
             tracking.processFrame(frame);
             const std::vector<cv::Point>& contour = tracking.getTrackedContour();
 
-            // Add balls and draw them
             frame = addBallsToPicture(frame);
 
-            // Do not draw contours, only use them internally
             if (!contour.empty()) {
-                // The contour stays available internally for collision detection
+                // Intentionally empty: the contour is not drawn, only used for collisions
             }
 
-            // Check collisions
             handleCollisions(contour);
 
-            // Show the score
             drawScore(frame);
 
-            // Show the time
+            // Remaining time
             sf::Time elapsedTime = clock.getElapsedTime();
             int remainingTime = static_cast<int>(timeLimit.asSeconds() - elapsedTime.asSeconds());
             cv::putText(frame, "Time: " + std::to_string(remainingTime) + " s", cv::Point(10, 100),
                         cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), 2);
 
-            // End the game when the time is up
             if (elapsedTime >= timeLimit) {
                 std::cout << "Time's up!" << std::endl;
                 break;
             }
 
-            // Show the result
             cv::imshow("Single Mode", frame);
         } catch (const std::exception& e) {
             std::cerr << "Tracking error: " << e.what() << std::endl;
             break;
         }
 
-        // Quit on 'q'
         if (cv::waitKey(30) == 'q') {
             std::cout << "Game stopped manually." << std::endl;
             break;
         }
     }
 
-    // Show the end screen
     displayEndScreen();
-    cv::destroyAllWindows(); // Close windows
+    cv::destroyAllWindows();
 }
 
 // Hit: a contour point is at most one ball radius away from the centre.
@@ -84,7 +75,6 @@ void GameLogic::handleCollisions(const std::vector<cv::Point>& contour) {
     ballList.remove_if([&contour, this](Ball& ball) {
         for (const cv::Point& point : contour) {
             if (cv::norm(cv::Point(ball.getX(), ball.getY()) - point) <= ball.radius) {
-                // Scoring logic based on the colour of the ball
                 if (ball.getColor() == cv::Scalar(0, 255, 0)) {
                     score++; // Green ball: +1 point
                 } else if (ball.getColor() == cv::Scalar(255, 187, 255)) {
@@ -135,7 +125,7 @@ void GameLogic::displayEndScreen() {
                            (endWindow.getSize().y - resultText.getLocalBounds().height) / 2);
 
     // Target score; must match the text "Winning Score: 15" in drawScore()
-    const int targetScore = 15; // Example target
+    const int targetScore = 15;
     if (score >= targetScore) {
         resultText.setString("Success! Score: " + std::to_string(score));
         resultText.setPosition((endWindow.getSize().x - resultText.getLocalBounds().width) / 2,

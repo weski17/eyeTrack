@@ -5,7 +5,7 @@
 #include "Ball.hpp"
 #include <random>
 
-// Global list of balls
+// Global list of all balls
 std::list<Ball> ballList;
 
 // Constructor: creates a new ball with a random colour

@@ -18,7 +18,7 @@ Manually created reference boxes, exported from [CVAT](https://www.cvat.ai/) (fo
 | of which `outside="1"` (object not visible) | 55 |
 
 The file is read by `MultiTracking::loadGroundTruth`: for each `<box>` the attributes `frame`, `xtl`,
-`ytl`, `xbr`, `ybr`, grouped by frame. The call in `processFrame` is **commented out**, so the file is
+`ytl`, `xbr`, `ybr`, grouped by frame. `processFrame` currently **does not call it**, so the file is
 not used in normal operation. `outside` is not evaluated when loading.
 
 ## Implemented metrics

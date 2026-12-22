@@ -8,7 +8,7 @@
 #include <iomanip>
 #include <filesystem>
 
-// Anonymous namespace with a helper function for console output.
+// Console output helper
 namespace {
 void logMessage(const std::string& message) {
     std::cout << message << std::endl;
@@ -19,13 +19,13 @@ BackgroundSubtractionPipeline::BackgroundSubtractionPipeline() {
     initializeBackgroundSubtractor();
 }
 
-// Method for initializing the background subtractors
+// Creates both OpenCV subtractors and resets the interval model
 void BackgroundSubtractionPipeline::initializeBackgroundSubtractor() {
 
     // MOG2: Gaussian mixture model per pixel; shadows are marked with the value 127
     mog2 = cv::createBackgroundSubtractorMOG2();
     mog2->setDetectShadows(true);
-    mog2->setShadowValue(127); // Set the shadow pixel value to 127
+    mog2->setShadowValue(127); // Marks shadow pixels
     mog2->setShadowThreshold(0.5);
     mog2->setVarThreshold(25);
 
@@ -42,7 +42,7 @@ void BackgroundSubtractionPipeline::initializeBackgroundSubtractor() {
     maxInterval = cv::Mat();
 }
 
-// Method for image preprocessing
+// Preprocessing before all three methods
 cv::Mat BackgroundSubtractionPipeline::applyPreprocessing(const cv::Mat& frame) {
     cv::Mat processedFrame = frame.clone();
     cv::Mat grayFrame;
@@ -57,7 +57,7 @@ cv::Mat BackgroundSubtractionPipeline::applyPreprocessing(const cv::Mat& frame) 
 // Apply MOG2 background subtraction
 cv::Mat BackgroundSubtractionPipeline::applyMixtureOfGaussians(const cv::Mat& frame) {
     cv::Mat fgMask;
-    mog2->apply(frame, fgMask); // Apply MOG2 to the frame
+    mog2->apply(frame, fgMask);
     // Remove shadows: keep only foreground pixels (255)
     cv::threshold(fgMask, fgMask, 127, 255, cv::THRESH_BINARY);
     return fgMask;
@@ -67,7 +67,6 @@ cv::Mat BackgroundSubtractionPipeline::applyMixtureOfGaussians(const cv::Mat& fr
 cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
     cv::Mat fgMask, fgMaskWithoutShadows, edges, combinedMask;
 
-    // Apply KNN to the frame
     knn->apply(frame, fgMask);
 
     // Remove shadows (pixel values below 200 are ignored)
@@ -75,7 +74,7 @@ cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
 
     // Edge extraction with Canny, limited to the FG mask
     cv::Mat gray;
-    cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);       // Create the grayscale image
+    cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
     cv::Canny(gray, edges, 50, 150);                     // Detect Canny edges
     cv::bitwise_and(edges, fgMaskWithoutShadows, edges); // Extract the edges inside the mask
 
@@ -87,7 +86,7 @@ cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
     return combinedMask;
 }
 
-// Method for improving the mask
+// Mask post-processing
 cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
     cv::Mat grayMask, improvedMask;
     // Order: binarize, remove outliers, enlarge areas, close holes,
@@ -99,7 +98,6 @@ cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
         grayMask = inputMask.clone();
     }
 
-    // Binarize the mask
     cv::threshold(grayMask, improvedMask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
 
     // Median filter for smoothing and noise reduction
@@ -116,7 +114,7 @@ cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
     return improvedMask;
 }
 
-// Method for creating a custom background subtraction mask
+// Own method: per-pixel min/max interval
 cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& frame) {
     if (frame.channels() != 3) {
         std::cerr << "Error: Expected a 3-channel frame." << std::endl;
@@ -146,7 +144,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
             }
         }
         frameCount++;
-        return cv::Mat::zeros(frame.size(), CV_8UC1); // Return an empty mask until the setup is complete
+        return cv::Mat::zeros(frame.size(), CV_8UC1); // Empty mask while learning
     } else {
         cv::Mat fgMask = cv::Mat::zeros(frame.size(), CV_8UC1);
         cv::Mat shadowMask = cv::Mat::zeros(frame.size(), CV_8UC1);
@@ -287,7 +285,7 @@ void BackgroundSubtractionPipeline::displayMetricsForMethods(const cv::Mat& fram
               << ", IoU: " << IntervalMetrics.iou << std::endl;
 }
 
-// Saves the background subtraction masks to videos and shows the metrics
+// Computes all three masks and writes the KNN and MOG2 results
 void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::Mat& frame,
                                                                      const cv::Mat& groundTruthMask) {
     // All three methods run on the same preprocessed image.
@@ -302,11 +300,11 @@ void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::M
     cv::Mat improvedKnnMask = improveMask(knnMask);
     cv::Mat improvedIntervalMask = improveMask(IntervalMask);
 
-    outputVideoMOG2.write(improvedMogMask); // Write to the MOG2 video
-    outputVideoKNN.write(improvedKnnMask);  // Write to the KNN video
-    // outputVideoCodebook.write(improvedIntervalMask); // Write to the Codebook video
+    outputVideoMOG2.write(improvedMogMask);
+    outputVideoKNN.write(improvedKnnMask);
+    // The interval mask is not written, so the Codebook video stays without frames.
 
-    cv::waitKey(1); //Short delay for display
+    cv::waitKey(1); // Short delay for display
 }
 
 // Opens the output videos. The folder is not created; if it is missing, the writers stay closed.
@@ -315,7 +313,6 @@ void BackgroundSubtractionPipeline::initializeVideoWriters(const std::string& ou
     int frameHeight = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT));
     cv::Size frameSize(frameWidth, frameHeight);
 
-    // Direct initialization of the VideoWriter objects
     outputVideoMOG2 = cv::VideoWriter(outputDirectory + "/MOG2IMPROVED.avi",
                                       cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 30, frameSize, false);
     outputVideoKNN = cv::VideoWriter(outputDirectory + "/KNNIMPROVED.avi", cv::VideoWriter::fourcc('M', 'J', 'P', 'G'),
@@ -331,6 +328,7 @@ void BackgroundSubtractionPipeline::releaseVideoWriters() {
     outputVideoKNN.release();
     outputVideoCodebook.release();
 }
+
 // Helper function for evaluation with video files (currently without callers)
 bool BackgroundSubtractionPipeline::initializeVideoAndLoadGroundTruth(const std::string& videoPath,
                                                                       cv::VideoCapture& cap, cv::Mat& groundTruthMask,

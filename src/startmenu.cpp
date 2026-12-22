@@ -6,16 +6,10 @@
 #include "GameLogic.hpp"
 #include <iostream>
 
-/**
- * @brief Constructor: initializes the menu, loads fonts, images and music, and positions the menu options.
- *
- * @param width Width of the window
- * @param height Height of the window
- */
+// Loads font, images and music and lays out the menu options.
 StartMenu::StartMenu(float width, float height) {
     const float verticalOffset = 35.0f;
 
-    // Load the font
     if (!font.loadFromFile("font/Game-Of-Squids.ttf")) {
         std::cerr << "Failed to load the font!" << std::endl;
     }
@@ -53,28 +47,22 @@ StartMenu::StartMenu(float width, float height) {
                             height / (MAX_NUMBER_OF_ITEMS + 1) * (i + 1) + verticalOffset);
     }
 
-    selectedItemIndex = 0;     // Select the first option by default
-    updateIconPosition(width); // Position the icon next to the first menu option
+    selectedItemIndex = 0; // Select the first option by default
+    updateIconPosition(width);
 }
 
 StartMenu::~StartMenu() {}
 
-/**
- * @brief Draws the background image, the menu options and the icon in the given render window.
- *
- * @param window Reference to the render window
- */
+// Background first, then the options and the selection icon.
 void StartMenu::draw(sf::RenderWindow& window) {
-    window.draw(backgroundSprite); // Draws the background
+    window.draw(backgroundSprite);
     for (int i = 0; i < MAX_NUMBER_OF_ITEMS; i++) {
-        window.draw(menu[i]); // Draws the menu options
+        window.draw(menu[i]);
     }
-    window.draw(iconSprite); // Draws the icon
+    window.draw(iconSprite);
 }
 
-/**
- * @brief Moves the menu selection up by one position and updates the icon.
- */
+// Selection movement: stops at the first and last option.
 void StartMenu::MoveUp() {
     if (selectedItemIndex - 1 >= 0) {
         menu[selectedItemIndex].setFillColor(sf::Color::White); // Reset the old selection colour
@@ -84,9 +72,6 @@ void StartMenu::MoveUp() {
     }
 }
 
-/**
- * @brief Moves the menu selection down by one position and updates the icon.
- */
 void StartMenu::MoveDown() {
     if (selectedItemIndex + 1 < MAX_NUMBER_OF_ITEMS) {
         menu[selectedItemIndex].setFillColor(sf::Color::White); // Reset the old selection colour
@@ -96,11 +81,7 @@ void StartMenu::MoveDown() {
     }
 }
 
-/**
- * @brief Updates the position of the menu icon based on the currently selected menu option.
- *
- * @param windowWidth Width of the window for calculating the icon position.
- */
+// Places the icon left of the selected option, vertically centred.
 void StartMenu::updateIconPosition(float windowWidth) {
     sf::Vector2f menuItemPosition = getPositionOfItem(selectedItemIndex);
     float textWidth = getTextWidth(selectedItemIndex);
@@ -111,61 +92,37 @@ void StartMenu::updateIconPosition(float windowWidth) {
     iconSprite.setPosition((windowWidth - textWidth) / 2 - iconSprite.getGlobalBounds().width - 10, symbolMiddleY);
 }
 
-/**
- * @brief Starts the background music.
- */
+// Background music
 void StartMenu::startMusic() {
     if (backgroundMusic.getStatus() != sf::Music::Playing) {
         backgroundMusic.play();
     }
 }
 
-/**
- * @brief Stops the background music.
- */
 void StartMenu::stopMusic() {
     if (backgroundMusic.getStatus() == sf::Music::Playing) {
         backgroundMusic.stop();
     }
 }
 
-/**
- * @brief Returns the position of the menu option with the given index.
- */
+// Geometry helpers; out of range indices yield zero.
 sf::Vector2f StartMenu::getPositionOfItem(int index) {
     return index >= 0 && index < MAX_NUMBER_OF_ITEMS ? menu[index].getPosition() : sf::Vector2f(0, 0);
 }
 
-/**
- * @brief Returns the text width of the menu option.
- */
 float StartMenu::getTextWidth(int index) {
     return index >= 0 && index < MAX_NUMBER_OF_ITEMS ? menu[index].getGlobalBounds().width : 0;
 }
 
-/**
- * @brief Returns the text height of the menu option.
- */
 float StartMenu::getTextHeight(int index) {
     return index >= 0 && index < MAX_NUMBER_OF_ITEMS ? menu[index].getGlobalBounds().height : 0;
 }
 
-/**
- * @brief Returns a reference to the icon sprite.
- */
 sf::Sprite& StartMenu::getIconSprite() {
     return iconSprite;
 }
 
-/**
- * @brief Processes the selected menu option and performs the corresponding action.
- *
- * @param selectedOption The selected menu option
- * @param window Reference to the render window
- * @param pipeline Reference to the background subtraction pipeline
- * @param cap The video source
- * @param groundTruthMask The ground truth mask
- */
+// Runs the selected mode. The menu window is closed first and each mode blocks until it ends.
 void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow& window,
                                     BackgroundSubtractionPipeline& pipeline, TrackingPipeline& tracking,
                                     MultiTracking& multiTracking, cv::VideoCapture& cap,
@@ -202,20 +159,18 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow&
                 }
             }
             pipeline.releaseVideoWriters();
-            cv::destroyAllWindows(); // Close windows
+            cv::destroyAllWindows();
             break;
         }
         case SingleMode: {
             std::cout << "Single Mode started." << std::endl;
             window.close();
 
-            // Create a TrackingPipeline object
+            // Single Mode uses its own pipeline instead of the parameter
             TrackingPipeline tracking;
 
-            // Create the game logic
             GameLogic gameLogic(tracking);
 
-            // Start Single Mode
             gameLogic.runSingleMode(cap);
             break;
         }
@@ -228,14 +183,13 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow&
 
             // Initialize and process the camera data for MOT
             while (true) {
-                cap >> frame; // Grab a camera frame
+                cap >> frame;
                 if (frame.empty()) {
                     std::cout << "No camera frame available, processing stopped." << std::endl;
                     break;
                 }
 
                 try {
-                    // Run multi-object tracking
                     multiTracking.processFrame(frame);
                 } catch (const std::exception& e) {
                     std::cerr << "Multi-object tracking error: " << e.what() << std::endl;
@@ -249,27 +203,19 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow&
                 }
             }
 
-            cv::destroyAllWindows(); // Close all windows
+            cv::destroyAllWindows();
             break;
         }
 
         case Exit:
             std::cout << "Exiting the program." << std::endl;
             window.close();
-            cv::destroyAllWindows(); // Close all windows
+            cv::destroyAllWindows();
             break;
     }
 }
 
-/**
- * @brief Processes the user events in the menu and triggers actions.
- *
- * @param window Reference to the render window
- * @param pipeline Reference to the background subtraction pipeline
- * @param cap The video source
- * @param groundTruthMask The ground truth mask
- */
-
+// Keyboard navigation: arrow keys move, Enter starts the selected option.
 void StartMenu::processEvents(sf::RenderWindow& window, BackgroundSubtractionPipeline& pipeline,
                               TrackingPipeline& tracking, MultiTracking& multiTracking, cv::VideoCapture& cap,
                               const cv::Mat& groundTruthMask) {

@@ -143,7 +143,7 @@ public:
 private:
     cv::VideoWriter outputVideoMOG2;     ///< VideoWriter for MOG2 results
     cv::VideoWriter outputVideoKNN;      ///< VideoWriter for KNN results
-    cv::VideoWriter outputVideoCodebook; ///< VideoWriter for the interval method (writing is commented out)
+    cv::VideoWriter outputVideoCodebook; ///< VideoWriter for the interval method (opened, but never written to)
 
     cv::Ptr<cv::BackgroundSubtractorMOG2> mog2; ///< MOG2 algorithm for background subtraction
     cv::Ptr<cv::BackgroundSubtractorKNN> knn;   ///< KNN algorithm for background subtraction
