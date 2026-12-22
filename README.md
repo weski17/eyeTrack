@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Eye Track: person tracking with classical computer vision and a motion game" width="100%">
+<img src="docs/assets/banner.png" alt="Eye Track: person tracking with classical computer vision and a motion game" width="100%">
 
 # 🎯 Eye Track
 
