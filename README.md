@@ -188,6 +188,21 @@ the start: Multi Mode only evaluates contours after 30 frames.
 
 ---
 
+## 🐳 Docker
+
+The image contains the built program and its libraries. It is published with each version from v1.1.0 on. Running it
+needs Linux with a webcam and an X11 display; there is no sound in the container, and Docker Desktop on Windows or
+macOS does not pass a webcam through.
+
+```bash
+xhost +local:docker
+docker run --rm -it --device /dev/video0 -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix ghcr.io/weski17/eyetrack:latest
+```
+
+The CI builds the image and checks that all libraries resolve; the program itself is not started there.
+
+---
+
 ## 📁 Structure
 
 ```
