@@ -241,6 +241,7 @@ void Person::calculateProperties() {
  *
  * Diese Methode extrahiert Keypoints aus der Kontur der Person. Sie wählt Punkte in regelmäßigen
  * Abständen entlang der Kontur aus, um eine gleichmäßige Verteilung der Keypoints zu gewährleisten.
+ * Gefüllt wird nur keypoints (für die Anzeige), nicht trackedPoints (für den Optical Flow).
  *
  * @param contour Die Kontur der Person als Vektor von Punkten.
  */

@@ -1,3 +1,7 @@
+/**
+ * @file BackgroundSubtractionPipeline.cpp
+ * @brief KNN, MOG2 und Min/Max-Intervall, Masken-Nachbearbeitung, Metriken und Videoausgabe.
+ */
 #include "BackgroundSubtractionPipeline.hpp"
 #include <opencv2/opencv.hpp>
 #include <opencv2/bgsegm.hpp>
@@ -20,18 +24,21 @@ BackgroundSubtractionPipeline::BackgroundSubtractionPipeline() {
 // Methode zur Initialisierung der Hintergrundsubtraktoren
 void BackgroundSubtractionPipeline::initializeBackgroundSubtractor() {
 
+    // MOG2: Gaußsches Mischmodell je Pixel; Schatten werden mit dem Wert 127 markiert
     mog2 = cv::createBackgroundSubtractorMOG2();
     mog2->setDetectShadows(true);  
     mog2->setShadowValue(127);     // Schatten-Pixelwert auf 127 setzen
     mog2->setShadowThreshold(0.5); 
     mog2->setVarThreshold(25);
     
+    // KNN: nächste-Nachbarn-Modell mit kurzer Historie (50 Frames), passt sich schnell an
     knn = cv::createBackgroundSubtractorKNN();
 
     knn->setDetectShadows(true);
     knn->setHistory(50);   
     knn->setShadowThreshold(0.5); // Schattenempfindlichkeit
     knn->setDist2Threshold(400.0); // Schwelle zur Unterscheidung naher Objekte
+    // Intervallmodell zurücksetzen (wird in IntervalBGSubtraction aufgebaut)
     frameCount = 0;
     minInterval = cv::Mat();
     maxInterval = cv::Mat();
@@ -50,9 +57,9 @@ cv::Mat BackgroundSubtractionPipeline::applyPreprocessing(const cv::Mat& frame) 
    cv::Mat grayFrame;
 
 
-   // Umwandlung in Graustufen
+   // Umwandlung in Graustufen (grayFrame wird im Folgenden nicht weiterverwendet)
    cv::cvtColor(processedFrame, grayFrame, cv::COLOR_BGR2GRAY);
-   // Weichzeichnen zur Rauschunterdrückung
+   // Weichzeichnen zur Rauschunterdrückung; Sigma 0.2 ist so klein, dass praktisch nichts geglättet wird
    cv::GaussianBlur(processedFrame, processedFrame, cv::Size(3, 3), 0.2);
    return processedFrame;
 }
@@ -90,7 +97,9 @@ cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
    cv::bitwise_and(edges, fgMaskWithoutShadows, edges); // Kanten innerhalb der Maske extrahieren
 
 
-   // Kombination der FG-Maske mit den Kanten
+   // Kombination der FG-Maske mit den Kanten.
+   // Hinweis: Die Kanten liegen nach dem bitwise_and vollständig in der Maske,
+   // combinedMask ist deshalb identisch mit fgMaskWithoutShadows.
    cv::bitwise_or(fgMaskWithoutShadows, edges, combinedMask);
 
 
@@ -101,6 +110,8 @@ cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
 // Methode zur Verbesserung der Maske
 cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
    cv::Mat grayMask, improvedMask;
+   // Reihenfolge: binarisieren, Ausreißer entfernen, Flächen vergrößern, Löcher schließen,
+   // übrige Störungen entfernen.
    // Falls die Eingabemaske 3-Kanal hat, in Graustufen umwandeln
    if (inputMask.channels() == 3) {
        cv::cvtColor(inputMask, grayMask, cv::COLOR_BGR2GRAY);
@@ -144,7 +155,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
    }
 
 
-   // Aufbau der Intervalle über die ersten 100 Frames
+   // Lernphase: Aufbau der Intervalle über die ersten 40 Frames
    if (frameCount < 40) {
        for (int y = 0; y < frame.rows; y++) {
            for (int x = 0; x < frame.cols; x++) {
@@ -165,6 +176,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
    } else {
        cv::Mat fgMask = cv::Mat::zeros(frame.size(), CV_8UC1);
        cv::Mat shadowMask = cv::Mat::zeros(frame.size(), CV_8UC1);
+       // Toleranzwert um das Intervall; frameCount bleibt nach der Lernphase bei 40, also 4
        int tolerance = std::min(10, frameCount / 10);  // Toleranzwert zur Anpassung
        const float shadowThreshold = 0.5;
 
@@ -176,6 +188,8 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
                cv::Vec3b maxPixel = maxInterval.at<cv::Vec3b>(y, x);
 
 
+               // Schatten: ein Kanal ist dunkler als das gelernte Minimum, aber noch
+               // mindestens halb so hell
                bool isForeground = false;
                bool isShadow = false;
                for (int c = 0; c < 3; c++) {
@@ -222,6 +236,7 @@ cv::Mat BackgroundSubtractionPipeline::loadFirstFrameAsGroundTruth(const std::st
 
 
    // Konvertiere in Graustufen und binarisiere für Ground-Truth
+   // (Otsu auf dem Bild selbst, keine manuelle Annotation)
    if (firstFrame.channels() == 3) {
        cv::cvtColor(firstFrame, firstFrame, cv::COLOR_BGR2GRAY);
    }
@@ -327,6 +342,8 @@ void BackgroundSubtractionPipeline::displayMetricsForMethods(const cv::Mat& fram
 
 // Speichert die Hintergrundsubtraktionsmasken in Videos und zeigt die Metriken an
 void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::Mat& frame, const cv::Mat& groundTruthMask) {
+   // Alle drei Verfahren laufen auf demselben vorverarbeiteten Bild.
+   // groundTruthMask wird hier nicht benutzt.
    cv::Mat pocessedFrame = applyPreprocessing(frame);
 
 
@@ -349,6 +366,7 @@ void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::M
 
 
 
+// Öffnet die Ausgabevideos. Der Ordner wird nicht angelegt; fehlt er, bleiben die Writer zu.
 void BackgroundSubtractionPipeline::initializeVideoWriters(const std::string &outputDirectory, cv::VideoCapture &cap) {
    int frameWidth = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH));
    int frameHeight = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT));
@@ -364,11 +382,13 @@ void BackgroundSubtractionPipeline::initializeVideoWriters(const std::string &ou
 
 
 
+// Schließt alle Ausgabevideos
 void BackgroundSubtractionPipeline::releaseVideoWriters() {
    outputVideoMOG2.release();
    outputVideoKNN.release();
    outputVideoCodebook.release();
 }
+// Hilfsfunktion für die Auswertung mit Videodateien (derzeit ohne Aufrufer)
 bool BackgroundSubtractionPipeline::initializeVideoAndLoadGroundTruth(const std::string& videoPath, cv::VideoCapture& cap, cv::Mat& groundTruthMask, const std::string& outputPath) {
    // Videoquelle öffnen und prüfen
    cap.open(videoPath);

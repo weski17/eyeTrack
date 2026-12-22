@@ -1,4 +1,7 @@
-// Anpassungen in Ball.cpp
+/**
+ * @file Ball.cpp
+ * @brief Zufällige Erzeugung und Bewegung der Spielbälle.
+ */
 #include "Ball.hpp"
 #include <random>
 
@@ -19,7 +22,7 @@ Ball::Ball(int row, int col)
     vx = distX(gen);
     vy = distY(gen);
 
-    // Zufällige Farbzuweisung
+    // Zufällige Farbzuweisung (BGR), je 50 %: Grün = +1 Punkt, Pink = -1 Punkt
     color = (std::uniform_int_distribution<int>(0, 1)(gen) == 0)
                 ? cv::Scalar(0, 255, 0)      // Grün
                 : cv::Scalar(255, 187, 255); // Pink
@@ -28,6 +31,8 @@ Ball::Ball(int row, int col)
 // Verschiebt den Ball basierend auf seiner Geschwindigkeit
 void Ball::move(float deltaTime, int cols)
 {
+    // Hinweis: Das Abschneiden auf int macht aus |vx| <= 0.5 immer 0 (Bälle fallen senkrecht),
+    // aus vy zwischen 1 und 3 wird 1 oder 2 Pixel pro Frame.
     x += static_cast<int>(vx * deltaTime);
     y += static_cast<int>(vy * deltaTime);
 

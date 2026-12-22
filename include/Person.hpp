@@ -153,6 +153,7 @@ public:
 
     /**
      * @brief Extrahiert Keypoints basierend auf der Kontur.
+     *        Füllt nur keypoints (für die Anzeige), nicht trackedPoints (für den Optical Flow).
      * @param contour Vektor der Punkte, die die Kontur definieren.
      */
     void extractKeypoints(const std::vector<cv::Point>& contour);

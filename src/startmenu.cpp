@@ -1,3 +1,7 @@
+/**
+ * @file startmenu.cpp
+ * @brief SFML-Startmenü und Start der drei Modi (BG Subtraction, Single Mode, Multi Mode).
+ */
 #include "startmenu.hpp"
 #include "GameLogic.hpp"
 #include <iostream>
@@ -199,7 +203,9 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow 
 
         cv::Mat frame;
 
-        // VideoWriters in der Pipeline initialisieren
+        // VideoWriters in der Pipeline initialisieren (data/output/video/ muss existieren)
+        // Hinweis: In diesem Modus wird kein OpenCV-Fenster geöffnet, die Abfrage der
+        // Taste 'q' über waitKey() erhält daher keine Eingaben.
         pipeline.initializeVideoWriters("data/output/video", cap);
 
         while (true)
