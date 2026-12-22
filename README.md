@@ -1,119 +1,204 @@
+<div align="center">
 
-# Eye Track - Computer Vision 24
+<img src="assets/banner.svg" alt="Eye Track: Hintergrundsubtraktion, Tracking und Bewegungsspiel" width="100%">
 
+# 🎯 Eye Track
 
-## Inhaltsverzeichnis
+**Wie weit kommt man mit klassischer Computer Vision, um Menschen im Kamerabild zu verfolgen und zum Controller eines Spiels zu machen?**
 
-- [Eye Track - Computer Vision 24](#eye-track---computer-vision-24)
-  - [Inhaltsverzeichnis](#inhaltsverzeichnis)
-  - [Über das Projekt](#über-das-projekt)
-    - [Features:](#features)
-  - [Startmenü](#startmenü)
-  - [Funktionen](#funktionen)
-  - [Installation](#installation)
-    - [Voraussetzungen](#voraussetzungen)
-    - [Installationsschritte](#installationsschritte)
-  - [Benutzung](#benutzung)
-    - [Hintergrundsubtraktion](#hintergrundsubtraktion)
-    - [Tracking-Modi](#tracking-modi)
-    - [Ball-Spiel](#ball-spiel)
-  - [Projektstruktur](#projektstruktur)
-  - [Lizenz](#lizenz)
+Projektarbeit im Modul *Computer Vision* · Hochschule Bielefeld · WS 2024/25
 
-## Über das Projekt
+![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4%20%2B%20contrib-5C3EE8?logo=opencv&logoColor=white)
+![SFML](https://img.shields.io/badge/SFML-2.x-8CC445?logo=sfml&logoColor=white)
+![Build](https://img.shields.io/badge/build-make-427819?logo=gnu&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
-Das Projekt **Eye Track** basiert auf Computer-Vision-Technologien und wurde entwickelt, um mehrere Tracking-Methoden und ein interaktives Spiel zu kombinieren. Es umfasst verschiedene Modi für die Analyse und Verarbeitung von Videos sowie ein Ball-Spiel mit Tracking-Funktionen.
+[Idee](#-idee) · [Features](#-features) · [Ablauf](#-so-funktioniert-es) · [Schnellstart](#-schnellstart) · [Steuerung](#-steuerung) · [Ergebnisse](#-ergebnisse) · [Struktur](#-projektstruktur) · [Dokumentation](#-dokumentation) · [Team](#-team)
 
-### Features:
-- Hintergrundsubtraktion (Background Subtraction)
-- Einzel- und Mehrfachmodus für das Tracking
-- Integration eines Spiels, das auf Tracking-Techniken basiert
+</div>
 
-Das Ziel dieses Projekts ist es, moderne Tracking-Algorithmen zu testen und sie in spielerischen Anwendungen zu verwenden.
+---
 
-## Startmenü
+## 💡 Idee
 
-Das Startmenü bietet folgende Optionen:
+Eine Webcam liefert Bilder, mehr nicht. **Wo ist darin die Person, und wohin bewegt sie sich?**
+Eye Track beantwortet das ohne neuronale Netze: Zuerst wird der bewegte Vordergrund vom Hintergrund
+getrennt, dann werden Konturen gesucht und über die Zeit verfolgt. Darauf setzt ein kleines
+Bewegungsspiel auf, bei dem die eigene Silhouette fallende Bälle einsammelt.
 
-- **BG Subtraction**: Führt eine Hintergrundsubtraktion durch.
-- **Single Mode**: Aktiviert den Einzelmodus für das Tracking.
-- **Multi Mode**: Aktiviert den Mehrfachmodus für das Tracking.
-- **Exit**: Beendet die Anwendung.
+<p align="center">
+  <b>📷 Kamera</b> &nbsp;→&nbsp; <b>🧩 Maske</b> &nbsp;→&nbsp; <b>✏️ Kontur</b> &nbsp;→&nbsp; <b>📍 Tracking</b> &nbsp;→&nbsp; <b>🟢 Spiel</b>
+</p>
 
-Das Startmenü sieht wie folgt aus:
+---
 
-![Startmenü](assets/fotos/startMenu.png)
+## ✨ Features
 
-## Funktionen
+<table>
+<tr>
+<td width="33%" valign="top">
 
-- **Tracking-Modi**: Verfolgen Sie Objekte entweder im Einzel- oder Mehrfachmodus.
-- **Spielmodi**: Nutzen Sie Tracking-Mechanismen, um ein interaktives Ball-Spiel zu spielen.
-- **Auswertung**: Implementierung von Metriken wie IoU (Intersection over Union), MOTA (Multiple Object Tracking Accuracy), und mAP (Mean Average Precision).
-- **Hintergrundsubtraktion**: Verarbeitung von Videoinhalten durch Entfernung des Hintergrunds.
+### 1️⃣ BG Subtraction
+Drei Verfahren auf demselben Bild: **KNN**, **MOG2** und ein selbst geschriebenes
+**Min/Max-Intervallmodell** mit Schattenunterdrückung. Die Masken werden morphologisch bereinigt,
+KNN und MOG2 als Video gespeichert.
 
-## Installation
+*Was ist Vordergrund?*
 
-### Voraussetzungen
+</td>
+<td width="33%" valign="top">
 
-- Betriebssystem: Windows/Linux/MacOS
-- **C++ Compiler** (z. B. GCC oder MSVC)
-- **CMake** für die Projektkonfiguration
-- Abhängigkeiten: OpenCV, TinyXML2
+### 2️⃣ Single Mode
+Das Spiel: **60 Sekunden**, grüne Bälle geben einen Punkt, pinke ziehen einen ab.
+Getroffen wird mit der Kontur der größten bewegten Fläche im Bild. Ab **15 Punkten** gewinnt man.
 
-### Installationsschritte
+*Die eigene Silhouette ist der Controller.*
 
-1. Klonen Sie das Repository:
+</td>
+<td width="33%" valign="top">
 
-   ```bash
-   git clone https://github.com/weski17/computer-Vision24.git
-   cd computer-Vision24
-   ```
+### 3️⃣ Multi Mode
+Mehrere Personen mit **Track-IDs** und Bounding Boxes. Die Zuordnung nutzt Distanz, Fläche,
+Seitenverhältnis und **HSV-Histogramm**, angelehnt an die Ungarische Methode, dazu ein
+**Kalman-Filter** je Track.
 
-2. Erstellen Sie ein Build-Verzeichnis und konfigurieren Sie das Projekt:
+*Wer ist wer?*
 
-   ```bash
-   mkdir build
-   cd build
-   cmake ..
-   ```
+</td>
+</tr>
+</table>
 
-3. Kompilieren Sie das Projekt:
+---
 
-   ```bash
-   make
-   ```
+## 🧠 So funktioniert es
 
-4. Starten Sie die Anwendung:
+```mermaid
+flowchart LR
+    CAM([Webcam]) --> MENU{Startmenü}
+    MENU -->|BG Subtraction| BG[KNN · MOG2 · Intervall] --> VID[(Masken-Videos)]
+    MENU -->|Single Mode| KNN1[KNN-Maske] --> BIG[größte Kontur] --> GAME[Bälle und Punkte]
+    MENU -->|Multi Mode| KNN2[KNN-Maske] --> ALL[alle großen Konturen] --> ASSIGN[Zuordnung zu Track-IDs] --> DRAW[Boxen und IDs]
+```
 
-   ```bash
-   ./EyeTrack
-   ```
+| Baustein | Verfahren | Code |
+|:--|:--|:--|
+| Vordergrund | KNN (Historie 50) · MOG2 · Min/Max-Intervall, danach Otsu, Median, Morphologie | [`BackgroundSubtractionPipeline`](src/BackgroundSubtractionPipeline.cpp) |
+| Single Object | größte Kontur über 2000 px², Keypoints, Lucas-Kanade, Kalman (konstante Geschwindigkeit) | [`TrackingPipeline`](src/TrackingPipeline.cpp) |
+| Multi Object | Konturen ab 4500 px², Kostenmatrix, Zuordnung, Kalman (mit Beschleunigung) | [`MultiTracking`](src/MultiTracking.cpp) · [`Person`](src/Person.cpp) |
+| Spiel | fallende Bälle, Kollision mit Konturpunkten, Timer, Endbildschirm | [`GameLogic`](src/GameLogic.cpp) |
+| Oberfläche | Startmenü mit SFML, Ausgabe in OpenCV-Fenstern | [`startmenu`](src/startmenu.cpp) |
 
-## Benutzung
+> **Stand des Codes:** Im Spiel entscheidet allein die Kontur aus der KNN-Maske. Optical Flow und
+> Kalman-Filter sind implementiert, wirken aber noch nicht überall wie gedacht. Die bekannten Grenzen
+> sind offen dokumentiert: [`docs/ALGORITHMEN.md`](docs/ALGORITHMEN.md#bekannte-grenzen).
 
-### Hintergrundsubtraktion
+---
 
-1. Wählen Sie die Option "BG Subtraction" im Startmenü.
-2. Laden Sie ein Video und starten Sie die Analyse.
-3. Visualisieren Sie das Ergebnis der Subtraktion.
+## 🚀 Schnellstart
 
-### Tracking-Modi
+Benötigt: C++17-Compiler, GNU make, `pkg-config`, **OpenCV 4 mit contrib-Modulen**, **SFML 2.x**,
+**nlohmann/json** und eine Webcam. TinyXML2 liegt im Repository.
 
-- **Single Mode**: Verfolgt ein einzelnes Objekt.
-- **Multi Mode**: Verfolgt mehrere Objekte simultan.
+```bash
+git clone https://github.com/weski17/eyeTrack.git && cd eyeTrack
 
-### Ball-Spiel
+# Ubuntu / Debian (Paketnamen, bitte bei Problemen docs/BUILD.md lesen)
+sudo apt install g++ make pkg-config libopencv-dev libopencv-contrib-dev libsfml-dev nlohmann-json3-dev
 
-- Der Tracking-Modus wird verwendet, um die Bewegung des Balls im Spiel zu steuern.
+make                          # baut ./startmenu
+mkdir -p data/output/video    # Ablage für die Videos aus "BG Subtraction"
+make run                      # startet das Programm (immer aus dem Projektordner)
+```
 
-## Projektstruktur
+**macOS:** Der Linker kennt `-lstdc++fs` nicht. Workaround und weitere Hinweise in
+[`docs/BUILD.md`](docs/BUILD.md#troubleshooting).
 
-- **src/**: Enthält den Quellcode des Projekts.
-- **include/**: Beinhaltet die Header-Dateien.
-- **rsrc/**: Ressourcen wie Bilder, Videos und XML-Daten.
-- **data/**: Ausgabe und Zwischenspeicher.
-- **CMakeLists.txt**: Build-Konfigurationsdatei.
+---
 
-## Lizenz
+## 🎮 Steuerung
 
-Dieses Projekt steht unter der [MIT-Lizenz](LICENSE).
+| Wo | Taste | Wirkung |
+|:--|:--|:--|
+| Startmenü | `↑` / `↓`, `Enter` | Modus wählen und starten |
+| BG Subtraction | `Strg`+`C` im Terminal | beenden (ohne Anzeigefenster greift `q` nicht) |
+| Single Mode | `q` | Runde vorzeitig beenden, danach Endbildschirm |
+| Endbildschirm | `↑` / `↓`, `Enter` | **New Game** oder **Exit** |
+| Multi Mode | `q` | beenden |
+
+Nach dem Ende eines Modus beendet sich das Programm.
+
+**Tipps:** Kamera fest aufstellen und das Bild zu Beginn kurz ruhig halten. Der Multi Mode wertet
+Konturen erst nach 30 Frames aus.
+
+---
+
+## 📊 Ergebnisse
+
+Single-Object-Tracking, mittlere IoU gegen annotierte Boxen, laut
+[Meilenstein-3-Präsentation](docs/milestones/Meilenstein3_W.Eskeif_M.T.Dawalibi.pdf) vom 13.12.2024:
+
+| Szene | Ø IoU |
+|:--|--:|
+| Statische Umgebung | **0,85** |
+| Verdeckung | **0,80** |
+| Dynamische Umgebung (Wasser, Bäume) | **0,58** |
+
+Diese Werte stammen vom damaligen Stand. Die Testvideos liegen nicht im Repository und die Auswertung
+wird vom aktuellen Programm nicht aufgerufen, deshalb lassen sie sich hier nicht nachrechnen.
+Details: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
+---
+
+## 📁 Projektstruktur
+
+```
+eyeTrack/
+├── src/            🧩 Implementierung (main · startmenu · Tracking · Spiel), dazu tinyxml2.cpp
+├── include/        📐 Header mit Dokumentation der Klassen, dazu tinyxml2.h
+├── assets/         🎨 Banner, Bilder und Audio der Oberfläche
+├── font/           🔤 Schriftart der Menüs
+├── rsrc/           🏷️ annotations.xml (CVAT-Export für die Auswertung)
+├── data/output/    💾 Ausgabevideos
+├── docs/           📚 Architektur · Algorithmen · Evaluation · Build · milestones/
+└── makefile        🛠️ make · make run · make clean · make help
+```
+
+[TinyXML2](https://github.com/leethomason/tinyxml2) von Lee Thomason ist eingebundener Fremdcode
+(zlib-Lizenz, siehe Dateikopf).
+
+---
+
+## 📚 Dokumentation
+
+| Dokument | Inhalt |
+|:--|:--|
+| 🏗️ [**ARCHITEKTUR.md**](docs/ARCHITEKTUR.md) | Module, Klassen, Ablauf der drei Modi, Dateien, die gelesen und geschrieben werden |
+| 🧠 [**ALGORITHMEN.md**](docs/ALGORITHMEN.md) | Hintergrundsubtraktion, Tracking und Spielmechanik mit allen Parametern, bekannte Grenzen |
+| 📊 [**EVALUATION.md**](docs/EVALUATION.md) | Daten, `rsrc/annotations.xml`, Metriken, Ergebnisse aus Meilenstein 3 |
+| 🛠️ [**BUILD.md**](docs/BUILD.md) | Abhängigkeiten, Bauen, Starten, Troubleshooting |
+| 📝 [**milestones/**](docs/milestones) | Präsentation zu Meilenstein 3 (Single Object Tracking) |
+| 🤝 [**CONTRIBUTING.md**](CONTRIBUTING.md) | Regeln für Beiträge |
+
+---
+
+## 👥 Team
+
+<table>
+<tr>
+<td align="center" width="50%">
+<b>Wael Eskeif</b><br>
+<a href="https://github.com/weski17">@weski17</a>
+</td>
+<td align="center" width="50%">
+<b>Tarek Dawalibi</b>
+</td>
+</tr>
+</table>
+
+Lizenz: [MIT](LICENSE) © 2024 Wael Eskeif, Tarek Dawalibi. Gilt nicht für Fremdmaterial wie
+TinyXML2, Schriftart und Audiodateien.
+
+<div align="center">
+<sub>Hochschule Bielefeld · Computer Vision · Prof. Dr.-Ing. Jan Rexilius</sub>
+</div>
