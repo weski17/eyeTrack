@@ -20,12 +20,7 @@
  * Initializes a person with default values. The ID is set to -1 and all
  * numeric properties are set to 0. The centroid is set to the point (0,0).
  */
-Person::Person() 
-    : id(-1), 
-      centroid(cv::Point(0, 0)), 
-      area(0.0), 
-      aspectRatio(0.0), 
-      compactness(0.0) {}
+Person::Person() : id(-1), centroid(cv::Point(0, 0)), area(0.0), aspectRatio(0.0), compactness(0.0) {}
 
 // Constructor with ID and contour
 /**
@@ -38,9 +33,7 @@ Person::Person()
  * @param id Unique ID of the person.
  * @param contour Contour of the person as a vector of points.
  */
-Person::Person(int id, const std::vector<cv::Point>& contour) 
-    : id(id), 
-      contour(contour) {
+Person::Person(int id, const std::vector<cv::Point>& contour) : id(id), contour(contour) {
     calculateProperties();
 }
 
@@ -201,7 +194,8 @@ void Person::setHsvHistogram(const cv::Mat& histogram) {
  * It is called whenever the contour is set or updated.
  */
 void Person::calculateProperties() {
-    if (contour.empty()) return;
+    if (contour.empty())
+        return;
 
     // Compute the area
     area = cv::contourArea(contour);
@@ -212,8 +206,7 @@ void Person::calculateProperties() {
     // Compute the centroid
     cv::Moments moments = cv::moments(contour);
     if (moments.m00 != 0) {
-        centroid = cv::Point(static_cast<int>(moments.m10 / moments.m00),
-                             static_cast<int>(moments.m01 / moments.m00));
+        centroid = cv::Point(static_cast<int>(moments.m10 / moments.m00), static_cast<int>(moments.m01 / moments.m00));
     } else {
         centroid = cv::Point(0, 0);
     }
@@ -266,7 +259,8 @@ void Person::extractKeypoints(const std::vector<cv::Point>& contour) {
  * @param frame The current video frame used for computing the histogram.
  */
 void Person::computeHsvHistogram(const cv::Mat& frame) {
-    if (boundingBox.area() == 0 || frame.empty()) return;
+    if (boundingBox.area() == 0 || frame.empty())
+        return;
 
     cv::Mat roi = frame(boundingBox);
     cv::Mat hsv;

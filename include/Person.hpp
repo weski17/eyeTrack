@@ -18,15 +18,15 @@
  */
 class Person {
 private:
-    int id; ///< Unique ID of the track.
-    std::vector<cv::Point> contour; ///< Contour of the object.
-    cv::Point centroid; ///< Centroid of the object.
-    cv::Rect boundingBox; ///< Bounding box of the contour.
-    double area; ///< Area of the contour.
-    double aspectRatio; ///< Width-to-height ratio of the bounding box.
-    double compactness; ///< Compactness of the contour as a shape parameter.
-    std::vector<cv::KeyPoint> keypoints; ///< Keypoints of the contour.
-    cv::Mat hsvHistogram; ///< HSV histogram for colour features.
+    int id;                                 ///< Unique ID of the track.
+    std::vector<cv::Point> contour;         ///< Contour of the object.
+    cv::Point centroid;                     ///< Centroid of the object.
+    cv::Rect boundingBox;                   ///< Bounding box of the contour.
+    double area;                            ///< Area of the contour.
+    double aspectRatio;                     ///< Width-to-height ratio of the bounding box.
+    double compactness;                     ///< Compactness of the contour as a shape parameter.
+    std::vector<cv::KeyPoint> keypoints;    ///< Keypoints of the contour.
+    cv::Mat hsvHistogram;                   ///< HSV histogram for colour features.
     std::vector<cv::Point2f> trackedPoints; ///< Tracked points for optical flow.
 
 public:

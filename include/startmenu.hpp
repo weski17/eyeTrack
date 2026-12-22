@@ -9,17 +9,12 @@
 #include <SFML/Audio.hpp>
 #include "BackgroundSubtractionPipeline.hpp"
 #include "TrackingPipeline.hpp"
-#include "MultiTracking.hpp" 
+#include "MultiTracking.hpp"
 #include <opencv2/opencv.hpp>
-#define MAX_NUMBER_OF_ITEMS 4  ///< Number of menu options
+#define MAX_NUMBER_OF_ITEMS 4 ///< Number of menu options
 
 // Enum for the menu options
-enum MenuOption {
-    BackgroundSubtraction = 0,
-    SingleMode,
-    MultiMode,
-    Exit
-};
+enum MenuOption { BackgroundSubtraction = 0, SingleMode, MultiMode, Exit };
 
 /**
  * @class StartMenu
@@ -41,8 +36,8 @@ public:
      * @brief Draws the menu and the background graphics in the render window.
      * @param window Reference to the window the menu is drawn in
      */
-    void draw(sf::RenderWindow &window);
-    
+    void draw(sf::RenderWindow& window);
+
     /// Moves the menu selection up by one position.
     void MoveUp();
 
@@ -54,7 +49,7 @@ public:
 
     /// Returns a reference to the icon sprite.
     sf::Sprite& getIconSprite();
-    
+
     /**
      * @brief Updates the icon position based on the selected option.
      * @param windowWidth Width of the window for calculating the position
@@ -74,8 +69,8 @@ public:
      * @param cap Video source to process
      * @param groundTruthMask Ground truth mask for background subtraction
      */
-    void processEvents(sf::RenderWindow &window, BackgroundSubtractionPipeline &pipeline, TrackingPipeline &tracking, MultiTracking &multiTracking,
-                       cv::VideoCapture &cap, const cv::Mat &groundTruthMask);
+    void processEvents(sf::RenderWindow& window, BackgroundSubtractionPipeline& pipeline, TrackingPipeline& tracking,
+                       MultiTracking& multiTracking, cv::VideoCapture& cap, const cv::Mat& groundTruthMask);
 
     // Helper methods for positioning the menu options and icons
     sf::Vector2f getPositionOfItem(int index); ///< Returns the position of the menu option
@@ -91,17 +86,18 @@ private:
      * @param cap Video source to process
      * @param groundTruthMask Ground truth mask for background subtraction
      */
-    void handleMenuSelection(MenuOption selectedOption, sf::RenderWindow &window, BackgroundSubtractionPipeline &pipeline,TrackingPipeline &tracking, MultiTracking &multiTracking,
-                             cv::VideoCapture &cap, const cv::Mat &groundTruthMask);
+    void handleMenuSelection(MenuOption selectedOption, sf::RenderWindow& window,
+                             BackgroundSubtractionPipeline& pipeline, TrackingPipeline& tracking,
+                             MultiTracking& multiTracking, cv::VideoCapture& cap, const cv::Mat& groundTruthMask);
 
-    int selectedItemIndex;                    ///< Currently selected menu option
-    sf::Font font;                            ///< Font for the menu options
-    sf::Text menu[MAX_NUMBER_OF_ITEMS];       ///< Array of menu texts
-    sf::Texture backgroundTexture;            ///< Background image texture
-    sf::Sprite backgroundSprite;              ///< Background sprite
-    sf::Texture iconTexture;                  ///< Icon texture for the selection
-    sf::Sprite iconSprite;                    ///< Icon sprite
-    sf::Music backgroundMusic;                ///< Background music
+    int selectedItemIndex;              ///< Currently selected menu option
+    sf::Font font;                      ///< Font for the menu options
+    sf::Text menu[MAX_NUMBER_OF_ITEMS]; ///< Array of menu texts
+    sf::Texture backgroundTexture;      ///< Background image texture
+    sf::Sprite backgroundSprite;        ///< Background sprite
+    sf::Texture iconTexture;            ///< Icon texture for the selection
+    sf::Sprite iconSprite;              ///< Icon sprite
+    sf::Music backgroundMusic;          ///< Background music
 };
 
-#endif  // STARTMENU_HPP
+#endif // STARTMENU_HPP

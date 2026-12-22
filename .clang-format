@@ -1,0 +1,17 @@
+# Style for the project sources. Apply with:
+#   clang-format -i src/[!t]*.cpp include/*.hpp
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++17
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -4
+IndentCaseLabels: true
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: Inline
+# Keep include order, comment text and string literals as written
+SortIncludes: Never
+ReflowComments: false
+BreakStringLiterals: false
+InsertNewlineAtEOF: true

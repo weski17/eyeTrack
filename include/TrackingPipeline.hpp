@@ -53,7 +53,6 @@ public:
      */
     const std::vector<cv::Point>& getTrackedContour() const;
 
-
     /**
      * @brief Preprocessing, KNN subtraction and improveMask() in one step.
      * @param frame Input frame.
@@ -62,7 +61,6 @@ public:
     cv::Mat applyKnn(const cv::Mat& frame);
 
 private:
-
     /**
      * @brief Detects and tracks persons in the frame.
      * @param frame Input frame.
@@ -127,14 +125,14 @@ private:
     void evaluateFrame(cv::Mat& frame);
 
     BackgroundSubtractionPipeline backgroundSubtraction; ///< Pipeline for background subtraction.
-    Person trackedPerson; ///< Tracked person.
-    cv::KalmanFilter kalmanFilter; ///< Kalman filter for tracking.
-    cv::Mat prevGrayFrame; ///< Previous grayscale frame.
-    std::vector<cv::Point2f> groundingtruth; ///< Ground truth points.
-    std::vector<cv::Point2f> trackedPoints; ///< Tracked points.
-    bool isTracking; ///< Status whether tracking is active.
+    Person trackedPerson;                                ///< Tracked person.
+    cv::KalmanFilter kalmanFilter;                       ///< Kalman filter for tracking.
+    cv::Mat prevGrayFrame;                               ///< Previous grayscale frame.
+    std::vector<cv::Point2f> groundingtruth;             ///< Ground truth points.
+    std::vector<cv::Point2f> trackedPoints;              ///< Tracked points.
+    bool isTracking;                                     ///< Status whether tracking is active.
 
-    std::vector<double> fScores; ///< List of F-scores.
+    std::vector<double> fScores;  ///< List of F-scores.
     std::vector<double> peValues; ///< List of position deviations.
 };
 

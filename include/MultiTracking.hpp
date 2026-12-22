@@ -23,8 +23,8 @@
 #include <tinyxml2.h>
 #include <algorithm>
 
-constexpr int MIN_TRACKED_POINTS = 60;      ///< Below this number of points new keypoints are requested.
-constexpr double MIN_AREA = 4500.0;         ///< Minimum area (pixels²) for relevant contours.
+constexpr int MIN_TRACKED_POINTS = 60; ///< Below this number of points new keypoints are requested.
+constexpr double MIN_AREA = 4500.0;    ///< Minimum area (pixels²) for relevant contours.
 
 /**
  * @struct BoundingBox
@@ -33,10 +33,10 @@ constexpr double MIN_AREA = 4500.0;         ///< Minimum area (pixels²) for rel
  * Holds the position and size of the bounding box as well as the associated frame and object ID.
  */
 struct BoundingBox {
-    int frame;          ///< Frame number
-    int id;             ///< ID of the bounding box
-    float xtl, ytl;     ///< Top left corner (x, y)
-    float xbr, ybr;     ///< Bottom right corner (x, y)
+    int frame;      ///< Frame number
+    int id;         ///< ID of the bounding box
+    float xtl, ytl; ///< Top left corner (x, y)
+    float xbr, ybr; ///< Bottom right corner (x, y)
 
     /**
      * @brief Constructor of the BoundingBox struct.
@@ -54,9 +54,7 @@ struct BoundingBox {
      * @brief Computes the area of the bounding box.
      * @return Area of the bounding box.
      */
-    float area() const {
-        return std::max(0.0f, xbr - xtl) * std::max(0.0f, ybr - ytl);
-    }
+    float area() const { return std::max(0.0f, xbr - xtl) * std::max(0.0f, ybr - ytl); }
 };
 
 /**
@@ -168,10 +166,10 @@ public:
 private:
     std::unordered_map<int, std::vector<BoundingBox>> groundTruthData; ///< Ground truth data: frame -> bounding boxes
 
-    std::map<int, Person> tracks;           ///< All active tracks, indexed by track ID.
-    int nextId;                             ///< Next available ID for new tracks.
-    cv::Mat prevGrayFrame;                  ///< Previous grayscale frame for optical flow.
-    TrackingPipeline trackingPipeline;      ///< TrackingPipeline object for specific tracking logic.
+    std::map<int, Person> tracks;                  ///< All active tracks, indexed by track ID.
+    int nextId;                                    ///< Next available ID for new tracks.
+    cv::Mat prevGrayFrame;                         ///< Previous grayscale frame for optical flow.
+    TrackingPipeline trackingPipeline;             ///< TrackingPipeline object for specific tracking logic.
     std::map<int, cv::KalmanFilter> kalmanFilters; ///< Kalman filter of every track.
 
     /**

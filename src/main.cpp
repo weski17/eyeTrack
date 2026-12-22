@@ -28,8 +28,7 @@
  * @return `0` if the program terminates successfully. Otherwise `-1` if the
  *         initialization fails.
  */
-int main()
-{
+int main() {
     const int windowWidth = 800;  ///< Width of the SFML window.
     const int windowHeight = 600; ///< Height of the SFML window.
 
@@ -46,15 +45,13 @@ int main()
     cv::Mat groundTruthMask; ///< Ground truth mask for processing.
 
     // Check whether the camera can be opened
-    if (!cap.isOpened())
-    {
+    if (!cap.isOpened()) {
         std::cerr << "Failed to open the camera! Please check the connection." << std::endl;
         return -1; ///< Exit if the camera cannot be opened.
     }
 
     // Main loop of the SFML window
-    while (window.isOpen())
-    {
+    while (window.isOpen()) {
         // Event processing
         menu.processEvents(window, pipeline, tracking, multiTracking, cap, groundTruthMask);
 

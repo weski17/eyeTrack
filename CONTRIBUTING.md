@@ -12,6 +12,7 @@ change; avoid catch-all commits such as `update` or `wip`.
 ## Code
 
 - C++17, indentation with 4 spaces (see `.editorconfig`).
+- C++ sources are formatted with `clang-format` (see `.clang-format`).
 - Every file, class and public method gets a Doxygen comment, written in English.
 - Comments explain the why and name restrictions.
 - Documentation, console messages and on-screen text are written in English.

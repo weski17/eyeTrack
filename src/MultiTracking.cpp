@@ -63,6 +63,7 @@ void MultiTracking::initializeKalmanFilter(Person& person) {
     kalman.statePre.at<float>(5) = 0; // ddy
 
     // Transition matrix (including acceleration)
+    // clang-format off
     kalman.transitionMatrix = (cv::Mat_<float>(6, 6) <<
         1, 0, 1, 0, 0.5, 0,
         0, 1, 0, 1, 0, 0.5,
@@ -70,11 +71,14 @@ void MultiTracking::initializeKalmanFilter(Person& person) {
         0, 0, 0, 1, 0, 1,
         0, 0, 0, 0, 1, 0,
         0, 0, 0, 0, 0, 1);
+    // clang-format on
 
     // Measurement matrix
+    // clang-format off
     kalman.measurementMatrix = (cv::Mat_<float>(2, 6) <<
         1, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0);
+    // clang-format on
 
     // Process and measurement noise
     setIdentity(kalman.processNoiseCov, cv::Scalar::all(1e-4));
@@ -111,10 +115,10 @@ cv::Mat MultiTracking::applyKnn(const cv::Mat& frame) {
 std::vector<std::vector<cv::Point>> MultiTracking::findContours(const cv::Mat& mask) {
     std::vector<std::vector<cv::Point>> allContours;
     std::vector<std::vector<cv::Point>> filteredContours;
-    
+
     // Find all contours
     cv::findContours(mask, allContours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-    
+
     // Filter out small contours based on their area
     for (const auto& contour : allContours) {
         if (cv::contourArea(contour) >= MIN_AREA) {
@@ -164,9 +168,10 @@ void MultiTracking::assignContoursToTracks(const std::vector<std::vector<cv::Poi
             // Weights: distance 0.4; area, aspect ratio and histogram 0.2 each.
             // The terms are not normalized, the area difference (pixels²) dominates.
             // Costs above 80 count as unsuitable (1e9).
-            double totalCost = 0.4 * distance + 0.2 * areaDifference + 0.2 * aspectRatioDifference + 0.2 * (1 - histogramSimilarity);   
+            double totalCost =
+                0.4 * distance + 0.2 * areaDifference + 0.2 * aspectRatioDifference + 0.2 * (1 - histogramSimilarity);
             if (totalCost > 80.0) {
-                totalCost = 1e9; 
+                totalCost = 1e9;
             }
 
             costMatrix[i][j] = totalCost;
@@ -235,7 +240,7 @@ void MultiTracking::assignContoursToTracks(const std::vector<std::vector<cv::Poi
  * @param frame The current video frame.
  * @param contours The current contours used for tracking.
  */
-void MultiTracking::applyOpticalFlow(const cv::Mat& frame,  std::vector<std::vector<cv::Point>>& contours) {
+void MultiTracking::applyOpticalFlow(const cv::Mat& frame, std::vector<std::vector<cv::Point>>& contours) {
     if (prevGrayFrame.empty()) {
         cv::cvtColor(frame, prevGrayFrame, cv::COLOR_BGR2GRAY);
         return;
@@ -342,9 +347,8 @@ void MultiTracking::updateKalmanFilters() {
         cv::Mat prediction = kalman.predict();
 
         // Dynamic noise based on speed
-        float speed = std::sqrt(
-            std::pow(kalman.statePost.at<float>(2), 2) + // dx^2
-            std::pow(kalman.statePost.at<float>(3), 2)   // dy^2
+        float speed = std::sqrt(std::pow(kalman.statePost.at<float>(2), 2) + // dx^2
+                                std::pow(kalman.statePost.at<float>(3), 2)   // dy^2
         );
         float noiseScale = (speed > 10.0f) ? 1e-3 : 1e-4;
         setIdentity(kalman.processNoiseCov, cv::Scalar::all(noiseScale));
@@ -359,10 +363,7 @@ void MultiTracking::updateKalmanFilters() {
         cv::Mat corrected = kalman.correct(measurement);
 
         // Update the corrected position
-        cv::Point correctedCentroid(
-            static_cast<int>(corrected.at<float>(0)),
-            static_cast<int>(corrected.at<float>(1))
-        );
+        cv::Point correctedCentroid(static_cast<int>(corrected.at<float>(0)), static_cast<int>(corrected.at<float>(1)));
         person.setCentroid(correctedCentroid);
     }
 }
@@ -389,8 +390,8 @@ std::vector<int> MultiTracking::hungarianAlgorithm(const std::vector<std::vector
         for (size_t j = 0; j < costMatrix[i].size(); ++j) {
             std::cout << costMatrix[i][j] << " ";
             if (std::isnan(costMatrix[i][j]) || std::isinf(costMatrix[i][j])) {
-                std::cerr << "Invalid value in matrix: row " << i 
-                          << ", column " << j << " = " << costMatrix[i][j] << std::endl;
+                std::cerr << "Invalid value in matrix: row " << i << ", column " << j << " = " << costMatrix[i][j]
+                          << std::endl;
             }
         }
         std::cout << std::endl;
@@ -475,7 +476,7 @@ void MultiTracking::visualize(const cv::Mat& frame) const {
 
         int frameWidth = frame.cols;
         int frameHeight = frame.rows;
-        double fps = 30.0; // Default FPS
+        double fps = 30.0;                                       // Default FPS
         int codec = cv::VideoWriter::fourcc('M', 'J', 'P', 'G'); // MJPG codec
 
         videoWriter.open(outputPath, codec, fps, cv::Size(frameWidth, frameHeight), true);
@@ -655,8 +656,8 @@ void MultiTracking::processFrame(const cv::Mat& frame) {
 
     static bool groundTruthLoaded = false;
     if (!groundTruthLoaded) {
-       // Loading of the ground truth is disabled (see docs/EVALUATION.md)
-       // loadGroundTruth("rsrc/annotations.xml", frameCounter);
+        // Loading of the ground truth is disabled (see docs/EVALUATION.md)
+        // loadGroundTruth("rsrc/annotations.xml", frameCounter);
         groundTruthLoaded = true;
     }
 
@@ -665,7 +666,7 @@ void MultiTracking::processFrame(const cv::Mat& frame) {
 
     // Step 1: background subtraction
     cv::Mat mask = applyKnn(frame);
-    cv::imshow("applyKnn", mask); 
+    cv::imshow("applyKnn", mask);
 
     // The first 30 frames let the background model settle.
     // Condition: steps 3 and 4 run only if the frame counter is greater than 30
@@ -688,7 +689,6 @@ void MultiTracking::processFrame(const cv::Mat& frame) {
 
     // Compute the FPS
     measureFPS(frame);
-
 }
 
 /**
@@ -708,8 +708,7 @@ void MultiTracking::loadGroundTruth(const std::string& xmlFilePath, int& frameCo
 
     // Load the XML file
     if (doc.LoadFile(xmlFilePath.c_str()) != tinyxml2::XML_SUCCESS) {
-        std::cerr << "Failed to load the XML file: " << xmlFilePath 
-                  << ". Error: " << doc.ErrorName() << std::endl;
+        std::cerr << "Failed to load the XML file: " << xmlFilePath << ". Error: " << doc.ErrorName() << std::endl;
         return;
     }
 
@@ -724,7 +723,8 @@ void MultiTracking::loadGroundTruth(const std::string& xmlFilePath, int& frameCo
     int trackCount = 0;
 
     // Iterate over all tracks in the XML file
-    for (tinyxml2::XMLElement* track = root->FirstChildElement("track"); track; track = track->NextSiblingElement("track")) {
+    for (tinyxml2::XMLElement* track = root->FirstChildElement("track"); track;
+         track = track->NextSiblingElement("track")) {
         int id = track->IntAttribute("id");
         if (id < 0) {
             std::cerr << "Warning: track ID is negative (" << id << "). Skipping this track." << std::endl;
@@ -746,13 +746,13 @@ void MultiTracking::loadGroundTruth(const std::string& xmlFilePath, int& frameCo
             float ybr = box->FloatAttribute("ybr");
 
             // Debug: bounding box details
-            std::cout << "  - Box: Frame=" << frame << ", xtl=" << xtl << ", ytl=" << ytl
-                      << ", xbr=" << xbr << ", ybr=" << ybr << std::endl;
+            std::cout << "  - Box: Frame=" << frame << ", xtl=" << xtl << ", ytl=" << ytl << ", xbr=" << xbr
+                      << ", ybr=" << ybr << std::endl;
 
             // Validate the bounding box values
             if (xtl < 0 || ytl < 0 || xbr <= xtl || ybr <= ytl) {
-                std::cerr << "  Warning: invalid bounding box values for frame " << frame 
-                          << ". Skipping box." << std::endl;
+                std::cerr << "  Warning: invalid bounding box values for frame " << frame << ". Skipping box."
+                          << std::endl;
                 continue;
             }
 
@@ -841,8 +841,8 @@ void MultiTracking::testIoU() {
                 }
             }
 
-            std::cout << "  Ground truth box (ID=" << gtBox.id << ") best IoU with track ID "
-                      << bestMatchId << ": " << bestIoU << "\n";
+            std::cout << "  Ground truth box (ID=" << gtBox.id << ") best IoU with track ID " << bestMatchId << ": "
+                      << bestIoU << "\n";
 
             if (bestIoU > 0.0f) {
                 totalIoU += bestIoU;
@@ -860,7 +860,6 @@ void MultiTracking::testIoU() {
 
     std::cout << "IoU test finished.\n";
 }
-
 
 /**
  * @brief Computes the Multiple Object Tracking Accuracy (MOTA).
@@ -936,9 +935,9 @@ float MultiTracking::calculateMOTA() {
         return 0.0f;
     }
 
-    return 1.0f - static_cast<float>(totalFalseNegatives + totalFalsePositives + totalIDSwitches) / totalGroundTruthObjects;
+    return 1.0f -
+           static_cast<float>(totalFalseNegatives + totalFalsePositives + totalIDSwitches) / totalGroundTruthObjects;
 }
-
 
 /**
  * @brief Computes the F1 score of the tracking.
@@ -998,7 +997,6 @@ float MultiTracking::calculateF1Score() {
 
     return 2.0f * (precision * recall) / (precision + recall);
 }
-
 
 /**
  * @brief Computes the Mean Average Precision (mAP) of the tracking.

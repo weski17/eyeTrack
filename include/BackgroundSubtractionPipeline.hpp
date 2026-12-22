@@ -19,11 +19,11 @@
  * @brief Pixel-wise quality measures of a foreground mask against a reference mask.
  */
 struct Metrics {
-    double precision;  ///< Precision of the prediction
-    double recall;     ///< Recall (hit rate)
-    double f1;         ///< F1 score (harmonic mean of precision and recall)
-    double accuracy;   ///< Accuracy
-    double iou;        ///< Intersection over Union (IoU) for the overlap
+    double precision; ///< Precision of the prediction
+    double recall;    ///< Recall (hit rate)
+    double f1;        ///< F1 score (harmonic mean of precision and recall)
+    double accuracy;  ///< Accuracy
+    double iou;       ///< Intersection over Union (IoU) for the overlap
 };
 
 /**
@@ -32,7 +32,7 @@ struct Metrics {
  */
 class BackgroundSubtractionPipeline {
 public:
-    BackgroundSubtractionPipeline();  ///< Constructor: initializes the background subtractors and other variables
+    BackgroundSubtractionPipeline(); ///< Constructor: initializes the background subtractors and other variables
 
     /**
      * @brief Creates the MOG2 and KNN subtractors with their parameters and resets the interval model.
@@ -122,7 +122,7 @@ public:
      * @param outputDirectory Directory for the video output; must already exist
      * @param cap VideoCapture object representing the input source
      */
-    void initializeVideoWriters(const std::string &outputDirectory, cv::VideoCapture &cap);
+    void initializeVideoWriters(const std::string& outputDirectory, cv::VideoCapture& cap);
 
     /**
      * @brief Releases the VideoWriter resources.
@@ -137,19 +137,20 @@ public:
      * @param outputPath Path for the output
      * @return Success (true) or failure (false) of the initialization
      */
-    bool initializeVideoAndLoadGroundTruth(const std::string& videoPath, cv::VideoCapture& cap, cv::Mat& groundTruthMask, const std::string& outputPath);
+    bool initializeVideoAndLoadGroundTruth(const std::string& videoPath, cv::VideoCapture& cap,
+                                           cv::Mat& groundTruthMask, const std::string& outputPath);
 
 private:
-    cv::VideoWriter outputVideoMOG2;      ///< VideoWriter for MOG2 results
-    cv::VideoWriter outputVideoKNN;       ///< VideoWriter for KNN results
-    cv::VideoWriter outputVideoCodebook;  ///< VideoWriter for the interval method (writing is commented out)
+    cv::VideoWriter outputVideoMOG2;     ///< VideoWriter for MOG2 results
+    cv::VideoWriter outputVideoKNN;      ///< VideoWriter for KNN results
+    cv::VideoWriter outputVideoCodebook; ///< VideoWriter for the interval method (writing is commented out)
 
     cv::Ptr<cv::BackgroundSubtractorMOG2> mog2; ///< MOG2 algorithm for background subtraction
     cv::Ptr<cv::BackgroundSubtractorKNN> knn;   ///< KNN algorithm for background subtraction
 
-    cv::Mat minInterval;  ///< Minimum of the interval for the background model
-    cv::Mat maxInterval;  ///< Maximum of the interval for the background model
-    int frameCount;       ///< Counter of the learning frames of the interval model (stops at 40)
+    cv::Mat minInterval; ///< Minimum of the interval for the background model
+    cv::Mat maxInterval; ///< Maximum of the interval for the background model
+    int frameCount;      ///< Counter of the learning frames of the interval model (stops at 40)
 };
 
 #endif // BACKGROUNDSUBTRACTIONPIPELINE_HPP

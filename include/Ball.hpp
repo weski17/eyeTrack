@@ -16,9 +16,9 @@
  */
 class Ball {
 public:
-    int radius, x, y;         // Radius and centre in pixels
-    float vx, vy;             // Velocity in x and y direction (pixels per frame)
-    cv::Scalar color;         // Colour of the ball (BGR); also determines the scoring
+    int radius, x, y; // Radius and centre in pixels
+    float vx, vy;     // Velocity in x and y direction (pixels per frame)
+    cv::Scalar color; // Colour of the ball (BGR); also determines the scoring
 
     /**
      * @brief Creates a ball at the top edge of the image with a random radius (20 to 40),
