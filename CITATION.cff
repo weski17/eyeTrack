@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Eye Track: person tracking with classical computer vision and a motion game"
+type: software
+authors:
+  - family-names: Eskeif
+    given-names: Wael
+  - family-names: Dawalibi
+    given-names: Tarek
+repository-code: "https://github.com/weski17/eyeTrack"
+license: MIT
+keywords:
+  - computer vision
+  - background subtraction
+  - object tracking
+  - multi-object tracking
+  - OpenCV

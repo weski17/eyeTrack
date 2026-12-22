@@ -13,7 +13,8 @@
 
 There is no CMake; the project is built with the `makefile`.
 
-The installation commands below have not been tested in this repository.
+The Ubuntu package list is the same as in the [CI workflow](../.github/workflows/ci.yml), which builds on
+Ubuntu 24.04 but does not start the program. The macOS command has not been tested in this repository.
 
 ```bash
 # Ubuntu / Debian

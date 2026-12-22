@@ -29,6 +29,9 @@ change; avoid catch-all commits such as `update` or `wip`.
 
 ## Before pushing
 
+The [CI workflow](.github/workflows/ci.yml) builds the program on Ubuntu for every push to `main` and
+every pull request. It does not start it, so the modes still have to be tried by hand.
+
 - [ ] `make clean && make` runs through
 - [ ] the affected modes have been tried with a camera
 - [ ] the documentation matches the code
