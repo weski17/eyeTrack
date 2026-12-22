@@ -1,3 +1,7 @@
+/**
+ * @file startmenu.hpp
+ * @brief SFML-Startmenü: Navigation mit Pfeiltasten, Auswahl mit Enter, Start der Modi.
+ */
 #ifndef STARTMENU_HPP
 #define STARTMENU_HPP
 

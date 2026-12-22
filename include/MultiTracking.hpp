@@ -4,6 +4,9 @@
  *
  * Diese Klasse enthält die Hauptpipeline für Multi-Object-Tracking, Visualisierung,
  * und FPS-Berechnung sowie Hilfsfunktionen für Optical Flow, Kalman-Filter, und Hintergrundsubtraktion.
+ *
+ * Wie sich die einzelnen Schritte im Ist-Zustand verhalten (inklusive bekannter Grenzen),
+ * steht in docs/ALGORITHMEN.md und docs/EVALUATION.md.
  */
 
 #ifndef MULTITRACKING_HPP
@@ -20,8 +23,8 @@
 #include <tinyxml2.h>
 #include <algorithm>
 
-constexpr int MIN_TRACKED_POINTS = 60;      ///< Mindestanzahl an verfolgten Punkten.
-constexpr double MIN_AREA = 4500.0;         ///< Mindestfläche für relevante Konturen.
+constexpr int MIN_TRACKED_POINTS = 60;      ///< Unter dieser Punktzahl werden neue Keypoints angefordert.
+constexpr double MIN_AREA = 4500.0;         ///< Mindestfläche (Pixel²) für relevante Konturen.
 
 /**
  * @struct BoundingBox
@@ -126,6 +129,10 @@ public:
     /**
      * @brief Testet die IoU-Berechnung zwischen getrackten Bounding Boxes und Ground-Truth-Daten.
      *
+     * Achtung: testIoU() und die folgenden Metriken vergleichen jeden Ground-Truth-Frame
+     * mit dem Zustand der Tracks zum Zeitpunkt des Aufrufs (keine Historie je Frame) und
+     * werden derzeit nirgends aufgerufen.
+     *
      * Durchläuft alle Frames und berechnet die IoU zwischen den Ground-Truth-Boxen und den vom Tracking-System
      * generierten Boxen. Gibt die Ergebnisse und die durchschnittliche IoU aus.
      */
@@ -137,6 +144,7 @@ public:
      *
      * MOTA berücksichtigt False Negatives (FN), False Positives (FP) und ID-Switches (IDSW) 
      * im Verhältnis zu den Ground-Truth-Objekten.
+     * @note Die Zuordnung wird je Frame neu aufgebaut, ID-Switches werden dadurch nicht gezählt.
      */
     float calculateMOTA();
 
@@ -167,7 +175,9 @@ private:
     std::map<int, cv::KalmanFilter> kalmanFilters; ///< Kalman-Filter für jeden Track.
 
     /**
-     * @brief Implementiert den ungarischen Algorithmus für die Zuordnung von Konturen zu Tracks.
+     * @brief Vereinfachte Zuordnung in Anlehnung an die Ungarische Methode.
+     *        Zeilen- und Spaltenreduktion, danach gierige Wahl der Nullen (keine augmentierenden
+     *        Pfade, daher nicht garantiert optimal).
      * @param costMatrix Kostenmatrix für die Zuordnung.
      * @return Ein Vektor mit den Zuordnungen, wobei der Index dem Track entspricht und der Wert die zugeordnete Kontur ist.
      */
@@ -204,7 +214,7 @@ private:
     std::vector<std::vector<cv::Point>> findContours(const cv::Mat& mask);
 
     /**
-     * @brief Wendet Optical Flow auf die gegebenen Konturen an.
+     * @brief Lucas-Kanade je Track auf dessen trackedPoints, sonst Kalman-Vorhersage.
      * @param frame Das aktuelle Videoframe.
      * @param contours Die zu analysierenden Konturen.
      */
@@ -229,7 +239,7 @@ private:
     void assignContoursToTracks(const std::vector<std::vector<cv::Point>>& contours, const cv::Mat& frame);
 
     /**
-     * @brief Übergibt die verarbeiteten Daten an die Spiellogik.
+     * @brief Platzhalter: vereinfacht die Konturen, gibt sie aber noch nicht weiter.
      */
     void passDataToGameLogic();
 };
