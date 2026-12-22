@@ -1,13 +1,13 @@
 /**
  * @file main.cpp
- * @brief Hauptprogramm für das Eye Track-Projekt.
+ * @brief Main program of the Eye Track project.
  *
- * Nach dem Ende eines gewählten Modus ist das Menüfenster geschlossen und das Programm
- * beendet sich. Alle Pfade sind relativ, der Start muss aus dem Projektordner erfolgen.
+ * After a selected mode ends, the menu window is closed and the program
+ * terminates. All paths are relative, so it has to be started from the project folder.
  *
- * Dieses Programm implementiert ein Startmenü mit SFML, führt Hintergrundsubtraktion, Multi-Object-Tracking
- * und andere Bildverarbeitungsaufgaben durch. Es verwendet OpenCV für die Bildverarbeitung
- * und SFML für die Benutzeroberfläche.
+ * This program implements a start menu with SFML and performs background subtraction, multi-object tracking
+ * and other image processing tasks. It uses OpenCV for image processing
+ * and SFML for the user interface.
  */
 
 #include <SFML/Graphics.hpp>
@@ -20,54 +20,54 @@
 #include <opencv2/opencv.hpp>
 
 /**
- * @brief Der Einstiegspunkt des Programms.
+ * @brief The entry point of the program.
  *
- * Dieses Programm zeigt ein Startmenü und führt die Bildverarbeitung auf der Kamera durch.
- * Es verwendet SFML für die Benutzeroberfläche und OpenCV für die Bildverarbeitungsfunktionen.
+ * This program shows a start menu and performs image processing on the camera feed.
+ * It uses SFML for the user interface and OpenCV for the image processing functions.
  *
- * @return `0`, wenn das Programm erfolgreich beendet wird. Andernfalls `-1`, wenn die
- *         Initialisierung fehlschlägt.
+ * @return `0` if the program terminates successfully. Otherwise `-1` if the
+ *         initialization fails.
  */
 int main()
 {
-    const int windowWidth = 800;  ///< Breite des SFML-Fensters.
-    const int windowHeight = 600; ///< Höhe des SFML-Fensters.
+    const int windowWidth = 800;  ///< Width of the SFML window.
+    const int windowHeight = 600; ///< Height of the SFML window.
 
-    // Erstellen des SFML-Fensters
+    // Create the SFML window
     sf::RenderWindow window(sf::VideoMode(windowWidth, windowHeight), "Eye Track");
 
-    // Initialisierung der Komponenten
-    StartMenu menu(windowWidth, windowHeight); ///< Startmenü-Objekt.
-    BackgroundSubtractionPipeline pipeline;    ///< Pipeline für die Hintergrundsubtraktion.
-    TrackingPipeline tracking;                 ///< Pipeline für das Tracking.
-    MultiTracking multiTracking;               ///< Multi-Object-Tracking-Objekt.
+    // Initialize the components
+    StartMenu menu(windowWidth, windowHeight); ///< Start menu object.
+    BackgroundSubtractionPipeline pipeline;    ///< Background subtraction pipeline.
+    TrackingPipeline tracking;                 ///< Tracking pipeline.
+    MultiTracking multiTracking;               ///< Multi-object tracking object.
 
-    cv::VideoCapture cap(0); ///< Kamera als Videoquelle.
-    cv::Mat groundTruthMask; ///< Ground-Truth-Maske für die Verarbeitung.
+    cv::VideoCapture cap(0); ///< Camera as video source.
+    cv::Mat groundTruthMask; ///< Ground truth mask for processing.
 
-    // Überprüfen, ob die Kamera geöffnet werden kann
+    // Check whether the camera can be opened
     if (!cap.isOpened())
     {
-        std::cerr << "Fehler beim Öffnen der Kamera! Bitte überprüfen Sie die Verbindung." << std::endl;
-        return -1; ///< Beenden, falls die Kamera nicht geöffnet werden kann.
+        std::cerr << "Failed to open the camera! Please check the connection." << std::endl;
+        return -1; ///< Exit if the camera cannot be opened.
     }
 
-    // Hauptschleife für das SFML-Fenster
+    // Main loop of the SFML window
     while (window.isOpen())
     {
-        // Ereignisverarbeitung
+        // Event processing
         menu.processEvents(window, pipeline, tracking, multiTracking, cap, groundTruthMask);
 
-        // Fenster aktualisieren
+        // Update the window
         window.clear();
         menu.draw(window);
         window.display();
     }
 
-    // Ressourcen freigeben
-    cap.release();                  ///< Freigeben des Videoaufnahmeobjekts.
-    pipeline.releaseVideoWriters(); ///< Freigeben der Videoausgabeobjekte.
-    cv::destroyAllWindows();        ///< Schließen aller OpenCV-Fenster.
+    // Release resources
+    cap.release();                  ///< Release the video capture object.
+    pipeline.releaseVideoWriters(); ///< Release the video output objects.
+    cv::destroyAllWindows();        ///< Close all OpenCV windows.
 
     return 0;
 }

@@ -14,13 +14,13 @@ indent_size = 2
 [{makefile,Makefile}]
 indent_style = tab
 
-# Fremdcode (TinyXML2): CRLF und Tabs unverändert lassen
+# Third-party code (TinyXML2): leave CRLF and tabs unchanged
 [{src/tinyxml2.cpp,include/tinyxml2.h}]
 end_of_line = crlf
 indent_style = tab
 trim_trailing_whitespace = false
 
-# Annotationsexport nicht umformatieren
+# Do not reformat the annotation export
 [rsrc/annotations.xml]
 insert_final_newline = unset
 trim_trailing_whitespace = false

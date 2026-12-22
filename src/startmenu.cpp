@@ -1,118 +1,118 @@
 /**
  * @file startmenu.cpp
- * @brief SFML-Startmenü und Start der drei Modi (BG Subtraction, Single Mode, Multi Mode).
+ * @brief SFML start menu and start of the three modes (BG Subtraction, Single Mode, Multi Mode).
  */
 #include "startmenu.hpp"
 #include "GameLogic.hpp"
 #include <iostream>
 
 /**
- * @brief Konstruktor: Initialisiert das Menü, lädt Schriftarten, Bilder und Musik, und setzt die Position der Menüoptionen.
+ * @brief Constructor: initializes the menu, loads fonts, images and music, and positions the menu options.
  *
- * @param width Breite des Fensters
- * @param height Höhe des Fensters
+ * @param width Width of the window
+ * @param height Height of the window
  */
 StartMenu::StartMenu(float width, float height)
 {
     const float verticalOffset = 35.0f;
 
-    // Schriftart laden
+    // Load the font
     if (!font.loadFromFile("font/Game-Of-Squids.ttf"))
     {
-        std::cerr << "Fehler beim Laden der Schriftart!" << std::endl;
+        std::cerr << "Failed to load the font!" << std::endl;
     }
 
-    // Hintergrundbild laden und skalieren
+    // Load and scale the background image
     if (!backgroundTexture.loadFromFile("assets/fotos/hauptmenu.jpg"))
     {
-        std::cerr << "Fehler beim Laden des Hintergrundbildes!" << std::endl;
+        std::cerr << "Failed to load the background image!" << std::endl;
     }
     backgroundSprite.setTexture(backgroundTexture);
     backgroundSprite.setScale(
         static_cast<float>(width) / backgroundTexture.getSize().x,
         static_cast<float>(height) / backgroundTexture.getSize().y);
 
-    // Symbol laden und skalieren
+    // Load and scale the icon
     if (!iconTexture.loadFromFile("assets/fotos/Symbol.png"))
     {
-        std::cerr << "Fehler beim Laden des Symbols!" << std::endl;
+        std::cerr << "Failed to load the icon!" << std::endl;
     }
     iconSprite.setTexture(iconTexture);
     iconSprite.setScale(0.3f, 0.3f);
 
-    // Hintergrundmusik laden und starten
+    // Load and start the background music
     if (!backgroundMusic.openFromFile("assets/audio/Voicy_Squid-Game-OST-Pink-Soldiers.ogg"))
     {
-        std::cerr << "Fehler beim Laden der Hintergrundmusik!" << std::endl;
+        std::cerr << "Failed to load the background music!" << std::endl;
     }
     backgroundMusic.setLoop(true);
     backgroundMusic.play();
 
-    // Menüoptionen konfigurieren
+    // Configure the menu options
     const std::vector<std::string> options = {"BG Subtraction", "Single Mode", "Multi Mode", "Exit"};
     for (int i = 0; i < MAX_NUMBER_OF_ITEMS; ++i)
     {
         menu[i].setFont(font);
         menu[i].setString(options[i]);
-        menu[i].setFillColor(i == 0 ? sf::Color(238, 26, 118) : sf::Color::White); // Markiert als ausgewählte Option
+        menu[i].setFillColor(i == 0 ? sf::Color(238, 26, 118) : sf::Color::White); // Highlighted as the selected option
         menu[i].setCharacterSize(25);
         menu[i].setPosition((width - menu[i].getGlobalBounds().width) / 2,
                             height / (MAX_NUMBER_OF_ITEMS + 1) * (i + 1) + verticalOffset);
     }
 
-    selectedItemIndex = 0;     // Standardauswahl auf die erste Option setzen
-    updateIconPosition(width); // Position des Symbols neben der ersten Menüoption setzen
+    selectedItemIndex = 0;     // Select the first option by default
+    updateIconPosition(width); // Position the icon next to the first menu option
 }
 
 StartMenu::~StartMenu() {}
 
 /**
- * @brief Zeichnet das Hintergrundbild, die Menüoptionen und das Symbol im angegebenen Renderfenster.
+ * @brief Draws the background image, the menu options and the icon in the given render window.
  *
- * @param window Referenz auf das Renderfenster
+ * @param window Reference to the render window
  */
 void StartMenu::draw(sf::RenderWindow &window)
 {
-    window.draw(backgroundSprite); // Zeichnet den Hintergrund
+    window.draw(backgroundSprite); // Draws the background
     for (int i = 0; i < MAX_NUMBER_OF_ITEMS; i++)
     {
-        window.draw(menu[i]); // Zeichnet die Menüoptionen
+        window.draw(menu[i]); // Draws the menu options
     }
-    window.draw(iconSprite); // Zeichnet das Symbol
+    window.draw(iconSprite); // Draws the icon
 }
 
 /**
- * @brief Bewegt die Menüauswahl eine Position nach oben und aktualisiert das Symbol.
+ * @brief Moves the menu selection up by one position and updates the icon.
  */
 void StartMenu::MoveUp()
 {
     if (selectedItemIndex - 1 >= 0)
     {
-        menu[selectedItemIndex].setFillColor(sf::Color::White); // Alte Auswahlfarbe zurücksetzen
+        menu[selectedItemIndex].setFillColor(sf::Color::White); // Reset the old selection colour
         selectedItemIndex--;
-        menu[selectedItemIndex].setFillColor(sf::Color(238, 26, 118)); // Neue Auswahl markieren
-        updateIconPosition(backgroundSprite.getGlobalBounds().width); // Symbol neu positionieren
+        menu[selectedItemIndex].setFillColor(sf::Color(238, 26, 118)); // Highlight the new selection
+        updateIconPosition(backgroundSprite.getGlobalBounds().width); // Reposition the icon
     }
 }
 
 /**
- * @brief Bewegt die Menüauswahl eine Position nach unten und aktualisiert das Symbol.
+ * @brief Moves the menu selection down by one position and updates the icon.
  */
 void StartMenu::MoveDown()
 {
     if (selectedItemIndex + 1 < MAX_NUMBER_OF_ITEMS)
     {
-        menu[selectedItemIndex].setFillColor(sf::Color::White); // Alte Auswahlfarbe zurücksetzen
+        menu[selectedItemIndex].setFillColor(sf::Color::White); // Reset the old selection colour
         selectedItemIndex++;
-        menu[selectedItemIndex].setFillColor(sf::Color(238, 26, 118)); // Neue Auswahl markieren
-        updateIconPosition(backgroundSprite.getGlobalBounds().width); // Symbol neu positionieren
+        menu[selectedItemIndex].setFillColor(sf::Color(238, 26, 118)); // Highlight the new selection
+        updateIconPosition(backgroundSprite.getGlobalBounds().width); // Reposition the icon
     }
 }
 
 /**
- * @brief Aktualisiert die Position des Menü-Symbols basierend auf der aktuell ausgewählten Menüoption.
+ * @brief Updates the position of the menu icon based on the currently selected menu option.
  *
- * @param windowWidth Breite des Fensters zur Berechnung der Symbolposition.
+ * @param windowWidth Width of the window for calculating the icon position.
  */
 void StartMenu::updateIconPosition(float windowWidth)
 {
@@ -128,7 +128,7 @@ void StartMenu::updateIconPosition(float windowWidth)
 }
 
 /**
- * @brief Startet die Hintergrundmusik.
+ * @brief Starts the background music.
  */
 void StartMenu::startMusic()
 {
@@ -139,7 +139,7 @@ void StartMenu::startMusic()
 }
 
 /**
- * @brief Stoppt die Hintergrundmusik.
+ * @brief Stops the background music.
  */
 void StartMenu::stopMusic()
 {
@@ -150,7 +150,7 @@ void StartMenu::stopMusic()
 }
 
 /**
- * @brief Gibt die Position der Menüoption für den angegebenen Index zurück.
+ * @brief Returns the position of the menu option with the given index.
  */
 sf::Vector2f StartMenu::getPositionOfItem(int index)
 {
@@ -158,7 +158,7 @@ sf::Vector2f StartMenu::getPositionOfItem(int index)
 }
 
 /**
- * @brief Gibt die Breite des Textes der Menüoption zurück.
+ * @brief Returns the text width of the menu option.
  */
 float StartMenu::getTextWidth(int index)
 {
@@ -166,7 +166,7 @@ float StartMenu::getTextWidth(int index)
 }
 
 /**
- * @brief Gibt die Höhe des Textes der Menüoption zurück.
+ * @brief Returns the text height of the menu option.
  */
 float StartMenu::getTextHeight(int index)
 {
@@ -174,7 +174,7 @@ float StartMenu::getTextHeight(int index)
 }
 
 /**
- * @brief Gibt eine Referenz auf das Symbol-Sprite zurück.
+ * @brief Returns a reference to the icon sprite.
  */
 sf::Sprite &StartMenu::getIconSprite()
 {
@@ -182,13 +182,13 @@ sf::Sprite &StartMenu::getIconSprite()
 }
 
 /**
- * @brief Verarbeitet die Auswahl der Menüoption und führt die entsprechende Aktion aus.
+ * @brief Processes the selected menu option and performs the corresponding action.
  *
- * @param selectedOption Die ausgewählte Menüoption
- * @param window Referenz auf das Renderfenster
- * @param pipeline Referenz auf die Pipeline zur Hintergrundsubtraktion
- * @param cap Die Videoquelle
- * @param groundTruthMask Die Ground-Truth-Maske
+ * @param selectedOption The selected menu option
+ * @param window Reference to the render window
+ * @param pipeline Reference to the background subtraction pipeline
+ * @param cap The video source
+ * @param groundTruthMask The ground truth mask
  */
 void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow &window,
                                     BackgroundSubtractionPipeline &pipeline, TrackingPipeline &tracking, MultiTracking &multiTracking,
@@ -198,14 +198,14 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow 
     {
     case BackgroundSubtraction:
     {
-        std::cout << "Background Subtraction gewählt." << std::endl;
+        std::cout << "Background Subtraction selected." << std::endl;
         window.close();
 
         cv::Mat frame;
 
-        // VideoWriters in der Pipeline initialisieren (data/output/video/ muss existieren)
-        // Hinweis: In diesem Modus wird kein OpenCV-Fenster geöffnet, die Abfrage der
-        // Taste 'q' über waitKey() erhält daher keine Eingaben.
+        // Initialize the VideoWriters in the pipeline (data/output/video/ must exist)
+        // Note: no OpenCV window is opened in this mode, so the check for the
+        // key 'q' via waitKey() receives no input.
         pipeline.initializeVideoWriters("data/output/video", cap);
 
         while (true)
@@ -213,7 +213,7 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow 
             cap >> frame;
             if (frame.empty())
             {
-                std::cout << "Video abgeschlossen, Verarbeitung beendet." << std::endl;
+                std::cout << "Video finished, processing stopped." << std::endl;
                 break;
             }
 
@@ -223,90 +223,90 @@ void StartMenu::handleMenuSelection(MenuOption selectedOption, sf::RenderWindow 
             }
             catch (const std::exception &e)
             {
-                std::cerr << "Fehler bei Background Subtraction: " << e.what() << std::endl;
-                break; // Beende Verarbeitung bei Fehler
+                std::cerr << "Background Subtraction error: " << e.what() << std::endl;
+                break; // Stop processing on errors
             }
 
             if (cv::waitKey(30) == 'q')
             {
-                std::cout << "Background Subtraction manuell beendet." << std::endl;
+                std::cout << "Background Subtraction stopped manually." << std::endl;
                 break;
             }
         }
         pipeline.releaseVideoWriters();
-        cv::destroyAllWindows(); // Fenster schließen
+        cv::destroyAllWindows(); // Close windows
         break;
     }
     case SingleMode:{
-        std::cout << "Single Mode gestartet." << std::endl;
+        std::cout << "Single Mode started." << std::endl;
         window.close();
 
-        // Erstelle ein TrackingPipeline-Objekt
+        // Create a TrackingPipeline object
         TrackingPipeline tracking;
 
-        // Erstelle die Spiel-Logik
+        // Create the game logic
         GameLogic gameLogic(tracking);
 
-        // Starte den Single Mode
+        // Start Single Mode
         gameLogic.runSingleMode(cap);
         break;
     }
 
         case MultiMode: {
-            std::cout << "Multi Mode gestartet." << std::endl;
+            std::cout << "Multi Mode started." << std::endl;
             window.close();
 
             cv::Mat frame;
 
-            // Initialisieren und Verarbeiten der Kameradaten für MOT
+            // Initialize and process the camera data for MOT
             while (true)
             {
-                cap >> frame; // Kamerabild abrufen
+                cap >> frame; // Grab a camera frame
                 if (frame.empty())
                 {
-                    std::cout << "Kein Kamerabild verfügbar, Verarbeitung beendet." << std::endl;
+                    std::cout << "No camera frame available, processing stopped." << std::endl;
                     break;
                 }
 
                 try
                 {
-                    // Multi-Object-Tracking durchführen
+                    // Run multi-object tracking
                     multiTracking.processFrame(frame);
                 }
                 catch (const std::exception &e)
                 {
-                    std::cerr << "Fehler beim Multi-Object-Tracking: " << e.what() << std::endl;
+                    std::cerr << "Multi-object tracking error: " << e.what() << std::endl;
                     break;
                 }
 
-                // Beenden der Verarbeitung durch Drücken der 'q'-Taste
+                // Stop processing when the 'q' key is pressed
                 if (cv::waitKey(30) == 'q')
                 {
-                    std::cout << "Multi Mode manuell beendet." << std::endl;
+                    std::cout << "Multi Mode stopped manually." << std::endl;
                     break;
                 }
             }
 
-            cv::destroyAllWindows(); // Alle Fenster schließen
+            cv::destroyAllWindows(); // Close all windows
             break;
         }
 
         case Exit:
-            std::cout << "Programm wird beendet." << std::endl;
+            std::cout << "Exiting the program." << std::endl;
             window.close();
-            cv::destroyAllWindows(); // Alle Fenster schließen
+            cv::destroyAllWindows(); // Close all windows
             break;
 
     }
 }
 
 /**
- * @brief Verarbeitet die Benutzerereignisse im Menü und leitet Aktionen ein.
+ * @brief Processes the user events in the menu and triggers actions.
  *
- * @param window Referenz auf das Renderfenster
- * @param pipeline Referenz auf die Pipeline zur Hintergrundsubtraktion
- * @param cap Die Videoquelle
- * @param groundTruthMask Die Ground-Truth-Maske
+ * @param window Reference to the render window
+ * @param pipeline Reference to the background subtraction pipeline
+ * @param cap The video source
+ * @param groundTruthMask The ground truth mask
  */
  
 void StartMenu::processEvents(sf::RenderWindow &window, BackgroundSubtractionPipeline &pipeline, TrackingPipeline &tracking, MultiTracking &multiTracking,

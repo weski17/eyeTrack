@@ -1,6 +1,6 @@
 /**
  * @file Ball.hpp
- * @brief Ein fallender Ball des Bewegungsspiels und die globale Liste aller Bälle.
+ * @brief A falling ball of the motion game and the global list of all balls.
  */
 #pragma once
 #ifndef BALL_HPP
@@ -12,37 +12,37 @@
 
 /**
  * @class Ball
- * @brief Kreis, der von oben ins Kamerabild fällt. Grün gibt einen Punkt, Pink zieht einen ab.
+ * @brief Circle that falls into the camera image from the top. Green adds a point, pink removes one.
  */
 class Ball {
 public:
-    int radius, x, y;         // Radius und Mittelpunkt in Pixeln
-    float vx, vy;             // Geschwindigkeit in x- und y-Richtung (Pixel pro Frame)
-    cv::Scalar color;         // Farbe des Balls (BGR); bestimmt auch die Punktewertung
+    int radius, x, y;         // Radius and centre in pixels
+    float vx, vy;             // Velocity in x and y direction (pixels per frame)
+    cv::Scalar color;         // Colour of the ball (BGR); also determines the scoring
 
     /**
-     * @brief Erzeugt einen Ball am oberen Bildrand mit zufälligem Radius (20 bis 40),
-     *        zufälliger x-Position, Geschwindigkeit und Farbe.
-     * @param row Bildhöhe in Pixeln
-     * @param col Bildbreite in Pixeln
+     * @brief Creates a ball at the top edge of the image with a random radius (20 to 40),
+     *        random x position, velocity and colour.
+     * @param row Image height in pixels
+     * @param col Image width in pixels
      */
     Ball(int row, int col);
 
     /**
-     * @brief Bewegt den Ball um einen Schritt und lässt ihn am linken/rechten Rand abprallen.
-     * @param deltaTime Schrittweite; das Spiel übergibt 1.0 (ein Frame)
-     * @param cols Bildbreite in Pixeln
-     * @note Die Verschiebung wird auf int abgeschnitten: |vx| < 1 ergibt keine x-Bewegung.
+     * @brief Moves the ball by one step and lets it bounce off the left/right edge.
+     * @param deltaTime Step size; the game passes 1.0 (one frame)
+     * @param cols Image width in pixels
+     * @note The displacement is truncated to int: |vx| < 1 results in no x movement.
      */
     void move(float deltaTime, int cols);
 
-    // Getter-Funktionen
+    // Getter functions
     int getX() const { return x; }
     int getY() const { return y; }
     cv::Scalar getColor() const { return color; }
 };
 
-// Globale Liste, um alle Bälle zu speichern (definiert in Ball.cpp)
+// Global list that stores all balls (defined in Ball.cpp)
 extern std::list<Ball> ballList;
 
 #endif // BALL_HPP

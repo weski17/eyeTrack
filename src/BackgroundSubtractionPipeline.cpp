@@ -1,6 +1,6 @@
 /**
  * @file BackgroundSubtractionPipeline.cpp
- * @brief KNN, MOG2 und Min/Max-Intervall, Masken-Nachbearbeitung, Metriken und Videoausgabe.
+ * @brief KNN, MOG2 and min/max interval, mask post-processing, metrics and video output.
  */
 #include "BackgroundSubtractionPipeline.hpp"
 #include <opencv2/opencv.hpp>
@@ -9,36 +9,36 @@
 #include <filesystem>
 
 
-// Anonymer Namespace mit Hilfsfunktion für Konsolenausgaben.
+// Anonymous namespace with a helper function for console output.
 namespace {
    void logMessage(const std::string& message) {
        std::cout << message << std::endl;
    }
 }
-// Konstruktor: Initialisiert die Hintergrundsubtraktoren und Variablen
+// Constructor: initializes the background subtractors and variables
 BackgroundSubtractionPipeline::BackgroundSubtractionPipeline() {
    initializeBackgroundSubtractor();
 }
 
 
-// Methode zur Initialisierung der Hintergrundsubtraktoren
+// Method for initializing the background subtractors
 void BackgroundSubtractionPipeline::initializeBackgroundSubtractor() {
 
-    // MOG2: Gaußsches Mischmodell je Pixel; Schatten werden mit dem Wert 127 markiert
+    // MOG2: Gaussian mixture model per pixel; shadows are marked with the value 127
     mog2 = cv::createBackgroundSubtractorMOG2();
     mog2->setDetectShadows(true);  
-    mog2->setShadowValue(127);     // Schatten-Pixelwert auf 127 setzen
+    mog2->setShadowValue(127);     // Set the shadow pixel value to 127
     mog2->setShadowThreshold(0.5); 
     mog2->setVarThreshold(25);
     
-    // KNN: nächste-Nachbarn-Modell mit kurzer Historie (50 Frames), passt sich schnell an
+    // KNN: nearest neighbours model with a short history (50 frames), adapts quickly
     knn = cv::createBackgroundSubtractorKNN();
 
     knn->setDetectShadows(true);
     knn->setHistory(50);   
-    knn->setShadowThreshold(0.5); // Schattenempfindlichkeit
-    knn->setDist2Threshold(400.0); // Schwelle zur Unterscheidung naher Objekte
-    // Intervallmodell zurücksetzen (wird in IntervalBGSubtraction aufgebaut)
+    knn->setShadowThreshold(0.5); // Shadow sensitivity
+    knn->setDist2Threshold(400.0); // Threshold for distinguishing nearby objects
+    // Reset the interval model (built up in IntervalBGSubtraction)
     frameCount = 0;
     minInterval = cv::Mat();
     maxInterval = cv::Mat();
@@ -51,55 +51,55 @@ void BackgroundSubtractionPipeline::initializeBackgroundSubtractor() {
 }
 
 
-// Methode zur Bildvorverarbeitung
+// Method for image preprocessing
 cv::Mat BackgroundSubtractionPipeline::applyPreprocessing(const cv::Mat& frame) {
    cv::Mat processedFrame = frame.clone();
    cv::Mat grayFrame;
 
 
-   // Umwandlung in Graustufen (grayFrame wird im Folgenden nicht weiterverwendet)
+   // Convert to grayscale (grayFrame is not used any further)
    cv::cvtColor(processedFrame, grayFrame, cv::COLOR_BGR2GRAY);
-   // Weichzeichnen zur Rauschunterdrückung; Sigma 0.2 ist so klein, dass praktisch nichts geglättet wird
+   // Blur to reduce noise; sigma 0.2 is so small that practically nothing is smoothed
    cv::GaussianBlur(processedFrame, processedFrame, cv::Size(3, 3), 0.2);
    return processedFrame;
 }
 
 
-// MOG2-Hintergrundsubtraktion anwenden
+// Apply MOG2 background subtraction
 cv::Mat BackgroundSubtractionPipeline::applyMixtureOfGaussians(const cv::Mat& frame) {
    cv::Mat fgMask;
-   mog2->apply(frame, fgMask);  // MOG2 auf Frame anwenden
-   // Schatten entfernen: Behalte nur Vordergrundpixel (255)
+   mog2->apply(frame, fgMask);  // Apply MOG2 to the frame
+   // Remove shadows: keep only foreground pixels (255)
    cv::threshold(fgMask, fgMask, 127, 255, cv::THRESH_BINARY);
    return fgMask;
 }
 
 
-// KNN-Hintergrundsubtraktion anwenden
+// Apply KNN background subtraction
 cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
    cv::Mat fgMask, fgMaskWithoutShadows, edges, combinedMask;
 
 
-   // KNN auf Frame anwenden
+   // Apply KNN to the frame
    knn->apply(frame, fgMask);
 
 
-   // Schatten entfernen (Pixelwerte unter 200 werden ignoriert)
+   // Remove shadows (pixel values below 200 are ignored)
    cv::threshold(fgMask, fgMaskWithoutShadows, 200, 255, cv::THRESH_BINARY);
 
 
 
 
-   // Kantenextraktion mit Canny, begrenzt auf die FG-Maske
+   // Edge extraction with Canny, limited to the FG mask
    cv::Mat gray;
-   cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);  // Graubild erstellen
-   cv::Canny(gray, edges, 50, 150);               // Canny-Kanten erkennen
-   cv::bitwise_and(edges, fgMaskWithoutShadows, edges); // Kanten innerhalb der Maske extrahieren
+   cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);  // Create the grayscale image
+   cv::Canny(gray, edges, 50, 150);               // Detect Canny edges
+   cv::bitwise_and(edges, fgMaskWithoutShadows, edges); // Extract the edges inside the mask
 
 
-   // Kombination der FG-Maske mit den Kanten.
-   // Hinweis: Die Kanten liegen nach dem bitwise_and vollständig in der Maske,
-   // combinedMask ist deshalb identisch mit fgMaskWithoutShadows.
+   // Combine the FG mask with the edges.
+   // Note: after the bitwise_and the edges lie completely inside the mask,
+   // so combinedMask is identical to fgMaskWithoutShadows.
    cv::bitwise_or(fgMaskWithoutShadows, edges, combinedMask);
 
 
@@ -107,12 +107,12 @@ cv::Mat BackgroundSubtractionPipeline::applyKNN(const cv::Mat& frame) {
 }
 
 
-// Methode zur Verbesserung der Maske
+// Method for improving the mask
 cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
    cv::Mat grayMask, improvedMask;
-   // Reihenfolge: binarisieren, Ausreißer entfernen, Flächen vergrößern, Löcher schließen,
-   // übrige Störungen entfernen.
-   // Falls die Eingabemaske 3-Kanal hat, in Graustufen umwandeln
+   // Order: binarize, remove outliers, enlarge areas, close holes,
+   // remove the remaining noise.
+   // If the input mask has 3 channels, convert it to grayscale
    if (inputMask.channels() == 3) {
        cv::cvtColor(inputMask, grayMask, cv::COLOR_BGR2GRAY);
    } else {
@@ -120,17 +120,17 @@ cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
    }
 
 
-   // Binarisierung der Maske
+   // Binarize the mask
    cv::threshold(grayMask, improvedMask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
   
-   // Median-Filter zur Glättung und Rauschreduktion
+   // Median filter for smoothing and noise reduction
    cv::medianBlur(improvedMask, improvedMask, 5);
   
-   // Strukturierungselement für Morphologie-Operationen
+   // Structuring element for the morphological operations
    cv::Mat element = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(5, 5));
-   // Dilation zur Erkennung von Objektkanten
+   // Dilation to capture object edges
    cv::dilate(improvedMask, improvedMask, element, cv::Point(-1, -1), 1);
-   // Anwendung von Close- und Open-Operationen zur weiteren Glättung
+   // Close and open operations for further smoothing
    cv::morphologyEx(improvedMask, improvedMask, cv::MORPH_CLOSE, element);
    cv::morphologyEx(improvedMask, improvedMask, cv::MORPH_OPEN, element);
 
@@ -139,7 +139,7 @@ cv::Mat BackgroundSubtractionPipeline::improveMask(const cv::Mat& inputMask) {
 }
 
 
-// Methode zur Erstellung einer benutzerdefinierten Hintergrundsubtraktionsmaske
+// Method for creating a custom background subtraction mask
 cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& frame) {
    if (frame.channels() != 3) {
        std::cerr << "Error: Expected a 3-channel frame." << std::endl;
@@ -147,7 +147,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
    }
 
 
-   // Hintergrundintervalle initialisieren, falls noch nicht geschehen
+   // Initialize the background intervals if not done yet
    if (frameCount == 0 || minInterval.empty() || maxInterval.empty() || frame.size() != minInterval.size()) {
        minInterval = frame.clone();
        maxInterval = frame.clone();
@@ -155,7 +155,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
    }
 
 
-   // Lernphase: Aufbau der Intervalle über die ersten 40 Frames
+   // Learning phase: build up the intervals over the first 40 frames
    if (frameCount < 40) {
        for (int y = 0; y < frame.rows; y++) {
            for (int x = 0; x < frame.cols; x++) {
@@ -164,7 +164,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
                cv::Vec3b& maxPixel = maxInterval.at<cv::Vec3b>(y, x);
 
 
-               // Aktualisieren der minimalen und maximalen Pixelwerte
+               // Update the minimum and maximum pixel values
                for (int c = 0; c < 3; c++) {
                    minPixel[c] = std::min(minPixel[c], currentPixel[c]);
                    maxPixel[c] = std::max(maxPixel[c], currentPixel[c]);
@@ -172,12 +172,12 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
            }
        }
        frameCount++;
-       return cv::Mat::zeros(frame.size(), CV_8UC1);  // Rückgabe einer leeren Maske bis zum vollständigen Setup
+       return cv::Mat::zeros(frame.size(), CV_8UC1);  // Return an empty mask until the setup is complete
    } else {
        cv::Mat fgMask = cv::Mat::zeros(frame.size(), CV_8UC1);
        cv::Mat shadowMask = cv::Mat::zeros(frame.size(), CV_8UC1);
-       // Toleranzwert um das Intervall; frameCount bleibt nach der Lernphase bei 40, also 4
-       int tolerance = std::min(10, frameCount / 10);  // Toleranzwert zur Anpassung
+       // Tolerance around the interval; frameCount stays at 40 after the learning phase, hence 4
+       int tolerance = std::min(10, frameCount / 10);  // Tolerance value for adjustment
        const float shadowThreshold = 0.5;
 
 
@@ -188,8 +188,8 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
                cv::Vec3b maxPixel = maxInterval.at<cv::Vec3b>(y, x);
 
 
-               // Schatten: ein Kanal ist dunkler als das gelernte Minimum, aber noch
-               // mindestens halb so hell
+               // Shadow: a channel is darker than the learned minimum, but still
+               // at least half as bright
                bool isForeground = false;
                bool isShadow = false;
                for (int c = 0; c < 3; c++) {
@@ -202,7 +202,7 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
                }
 
 
-               // Setzen der Pixelwerte in der Maske je nach Hintergrund- oder Schattenkategorie
+               // Set the pixel values in the mask according to the background or shadow category
                if (isForeground && !isShadow) {
                    fgMask.at<uchar>(y, x) = 255;
                } else if (isShadow) {
@@ -218,11 +218,11 @@ cv::Mat BackgroundSubtractionPipeline::IntervalBGSubtraction(const cv::Mat& fram
 }
 
 
-// Lädt den ersten Frame eines Videos als Ground-Truth-Maske
+// Loads the first frame of a video as ground truth mask
 cv::Mat BackgroundSubtractionPipeline::loadFirstFrameAsGroundTruth(const std::string& videoPath) {
    cv::VideoCapture capture(videoPath);
    if (!capture.isOpened()) {
-       std::cerr << "Fehler: Video konnte nicht geladen werden!" << std::endl;
+       std::cerr << "Error: could not load the video!" << std::endl;
        return cv::Mat();
    }
 
@@ -230,13 +230,13 @@ cv::Mat BackgroundSubtractionPipeline::loadFirstFrameAsGroundTruth(const std::st
    cv::Mat firstFrame;
    capture >> firstFrame;
    if (firstFrame.empty()) {
-       std::cerr << "Fehler: Erster Frame konnte nicht geladen werden!" << std::endl;
+       std::cerr << "Error: could not load the first frame!" << std::endl;
        return cv::Mat();
    }
 
 
-   // Konvertiere in Graustufen und binarisiere für Ground-Truth
-   // (Otsu auf dem Bild selbst, keine manuelle Annotation)
+   // Convert to grayscale and binarize for ground truth
+   // (Otsu on the image itself, no manual annotation)
    if (firstFrame.channels() == 3) {
        cv::cvtColor(firstFrame, firstFrame, cv::COLOR_BGR2GRAY);
    }
@@ -246,47 +246,47 @@ cv::Mat BackgroundSubtractionPipeline::loadFirstFrameAsGroundTruth(const std::st
 }
 
 
-// Speichert den ersten Frame eines Videos als PNG-Bild
+// Saves the first frame of a video as a PNG image
 void BackgroundSubtractionPipeline::saveFirstFrameAsPNG(const std::string& videoPath, const std::string& outputPath) {
    cv::VideoCapture cap(videoPath);
    if (!cap.isOpened()) {
-       std::cerr << "Fehler beim Öffnen des Videos." << std::endl;
+       std::cerr << "Failed to open the video." << std::endl;
        return;
    }
 
 
    cv::Mat firstFrame;
    if (cap.read(firstFrame)) {
-       std::filesystem::create_directories(outputPath);  // Sicherstellen, dass der Ausgabeordner existiert
+       std::filesystem::create_directories(outputPath);  // Make sure the output folder exists
        std::string filename = outputPath + "/first_frame.png";
        if (cv::imwrite(filename, firstFrame)) {
-           logMessage("Das erste Frame wurde erfolgreich gespeichert.");
+           logMessage("The first frame was saved successfully.");
        } else {
-           std::cerr << "Fehler beim Speichern des Frames." << std::endl;
+           std::cerr << "Failed to save the frame." << std::endl;
        }
    } else {
-       std::cerr << "Fehler beim Lesen des ersten Frames." << std::endl;
+       std::cerr << "Failed to read the first frame." << std::endl;
    }
    cap.release();
 }
 
 
-// Berechnet die Metriken zur Bewertung der Maskengenauigkeit
+// Computes the metrics for evaluating the mask accuracy
 Metrics BackgroundSubtractionPipeline::calculateMetrics(const cv::Mat& predictedMask, const cv::Mat& groundTruthMask) {
    cv::Mat binarizedPredictedMask, binarizedGroundTruthMask;
-   // Binarisierung der Masken, falls erforderlich
+   // Binarize the masks if necessary
    cv::threshold(predictedMask, binarizedPredictedMask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
    cv::threshold(groundTruthMask, binarizedGroundTruthMask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
 
 
-   // Berechnung von True Positives, False Positives, False Negatives und True Negatives
+   // Compute true positives, false positives, false negatives and true negatives
    double tp = cv::countNonZero(binarizedPredictedMask & binarizedGroundTruthMask);
    double fp = cv::countNonZero(binarizedPredictedMask & ~binarizedGroundTruthMask);
    double fn = cv::countNonZero(~binarizedPredictedMask & binarizedGroundTruthMask);
    double tn = cv::countNonZero(~binarizedPredictedMask & ~binarizedGroundTruthMask);
 
 
-   // Berechnung der Metriken zur Bewertung
+   // Compute the evaluation metrics
    double precision = tp / (tp + fp + 1e-6);
    double recall = tp / (tp + fn + 1e-6);
    double f1 = 2 * (precision * recall) / (precision + recall + 1e-6);
@@ -298,7 +298,7 @@ Metrics BackgroundSubtractionPipeline::calculateMetrics(const cv::Mat& predicted
 }
 
 
-// Zeigt die berechneten Metriken für verschiedene Hintergrundsubtraktionsmethoden an
+// Prints the computed metrics for the different background subtraction methods
 void BackgroundSubtractionPipeline::displayMetricsForMethods(const cv::Mat& frame, const cv::Mat& groundTruthMask) {
 
 
@@ -340,10 +340,10 @@ void BackgroundSubtractionPipeline::displayMetricsForMethods(const cv::Mat& fram
 }
 
 
-// Speichert die Hintergrundsubtraktionsmasken in Videos und zeigt die Metriken an
+// Saves the background subtraction masks to videos and shows the metrics
 void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::Mat& frame, const cv::Mat& groundTruthMask) {
-   // Alle drei Verfahren laufen auf demselben vorverarbeiteten Bild.
-   // groundTruthMask wird hier nicht benutzt.
+   // All three methods run on the same preprocessed image.
+   // groundTruthMask is not used here.
    cv::Mat pocessedFrame = applyPreprocessing(frame);
 
 
@@ -357,56 +357,56 @@ void BackgroundSubtractionPipeline::saveBackgroundSubtractionResults(const cv::M
    cv::Mat improvedIntervalMask = improveMask(IntervalMask);
 
 
-   outputVideoMOG2.write(improvedMogMask);  // Speichern in das MOG2-Video
-   outputVideoKNN.write(improvedKnnMask);    // Speichern in das KNN-Video
-  // outputVideoCodebook.write(improvedIntervalMask); // Speichern in das Codebook-Video
+   outputVideoMOG2.write(improvedMogMask);  // Write to the MOG2 video
+   outputVideoKNN.write(improvedKnnMask);    // Write to the KNN video
+  // outputVideoCodebook.write(improvedIntervalMask); // Write to the Codebook video
   
-   cv::waitKey(1);   //Kurze Wartezeit zur Anzeige
+   cv::waitKey(1);   //Short delay for display
 }
 
 
 
-// Öffnet die Ausgabevideos. Der Ordner wird nicht angelegt; fehlt er, bleiben die Writer zu.
+// Opens the output videos. The folder is not created; if it is missing, the writers stay closed.
 void BackgroundSubtractionPipeline::initializeVideoWriters(const std::string &outputDirectory, cv::VideoCapture &cap) {
    int frameWidth = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH));
    int frameHeight = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT));
    cv::Size frameSize(frameWidth, frameHeight);
 
 
-   // Direkte Initialisierung der VideoWriter-Objekte
+   // Direct initialization of the VideoWriter objects
    outputVideoMOG2 = cv::VideoWriter(outputDirectory + "/MOG2IMPROVED.avi", cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 30, frameSize, false);
    outputVideoKNN = cv::VideoWriter(outputDirectory + "/KNNIMPROVED.avi", cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 30, frameSize, false);
    outputVideoCodebook = cv::VideoWriter(outputDirectory + "/CodebookIMPROVED.avi", cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 30, frameSize, false);
-   logMessage("Videos werden erstellt ...");
+   logMessage("Creating videos ...");
 }
 
 
 
-// Schließt alle Ausgabevideos
+// Closes all output videos
 void BackgroundSubtractionPipeline::releaseVideoWriters() {
    outputVideoMOG2.release();
    outputVideoKNN.release();
    outputVideoCodebook.release();
 }
-// Hilfsfunktion für die Auswertung mit Videodateien (derzeit ohne Aufrufer)
+// Helper function for evaluation with video files (currently without callers)
 bool BackgroundSubtractionPipeline::initializeVideoAndLoadGroundTruth(const std::string& videoPath, cv::VideoCapture& cap, cv::Mat& groundTruthMask, const std::string& outputPath) {
-   // Videoquelle öffnen und prüfen
+   // Open and check the video source
    cap.open(videoPath);
    if (!cap.isOpened()) {
-       std::cerr << "Fehler beim Öffnen der Videoquelle!" << std::endl;
+       std::cerr << "Failed to open the video source!" << std::endl;
        return false;
    }
 
 
-   // Ground-Truth-Maske laden
+   // Load the ground truth mask
    groundTruthMask = loadFirstFrameAsGroundTruth(videoPath);
    if (groundTruthMask.empty()) {
-       std::cerr << "Fehler: Referenzbild konnte nicht geladen werden!" << std::endl;
+       std::cerr << "Error: could not load the reference image!" << std::endl;
        return false;
    }
 
 
-   // Ground-Truth-Maske als PNG speichern, falls gewünscht
+   // Save the ground truth mask as PNG if requested
    saveFirstFrameAsPNG(videoPath, outputPath);
 
 

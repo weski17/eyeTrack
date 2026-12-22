@@ -1,6 +1,6 @@
 /**
  * @file startmenu.hpp
- * @brief SFML-Startmenü: Navigation mit Pfeiltasten, Auswahl mit Enter, Start der Modi.
+ * @brief SFML start menu: navigation with arrow keys, selection with Enter, start of the modes.
  */
 #ifndef STARTMENU_HPP
 #define STARTMENU_HPP
@@ -11,9 +11,9 @@
 #include "TrackingPipeline.hpp"
 #include "MultiTracking.hpp" 
 #include <opencv2/opencv.hpp>
-#define MAX_NUMBER_OF_ITEMS 4  ///< Anzahl der Menüoptionen
+#define MAX_NUMBER_OF_ITEMS 4  ///< Number of menu options
 
-// Enum für die Menüoptionen
+// Enum for the menu options
 enum MenuOption {
     BackgroundSubtraction = 0,
     SingleMode,
@@ -23,85 +23,85 @@ enum MenuOption {
 
 /**
  * @class StartMenu
- * @brief Verwaltet das grafische Hauptmenü der Anwendung, einschließlich Navigation, Anzeige und Auswahl.
+ * @brief Manages the graphical main menu of the application, including navigation, display and selection.
  */
 class StartMenu {
 public:
     /**
-     * @brief Konstruktor, initialisiert das Menü mit Schriftarten, Texten, Symbolen und Musik.
-     * @param width Breite des Fensters
-     * @param height Höhe des Fensters
+     * @brief Constructor, initializes the menu with fonts, texts, icons and music.
+     * @param width Width of the window
+     * @param height Height of the window
      */
     StartMenu(float width, float height);
 
-    /// Destruktor
+    /// Destructor
     ~StartMenu();
 
     /**
-     * @brief Zeichnet das Menü und die Hintergrundgrafiken im Renderfenster.
-     * @param window Referenz auf das Fenster, in dem das Menü gezeichnet wird
+     * @brief Draws the menu and the background graphics in the render window.
+     * @param window Reference to the window the menu is drawn in
      */
     void draw(sf::RenderWindow &window);
     
-    /// Bewegt die Auswahl im Menü eine Position nach oben.
+    /// Moves the menu selection up by one position.
     void MoveUp();
 
-    /// Bewegt die Auswahl im Menü eine Position nach unten.
+    /// Moves the menu selection down by one position.
     void MoveDown();
 
-    /// Gibt den Index der aktuell ausgewählten Menüoption zurück.
+    /// Returns the index of the currently selected menu option.
     int GetPressedItem() const { return selectedItemIndex; }
 
-    /// Gibt eine Referenz auf das Symbol-Sprite zurück.
+    /// Returns a reference to the icon sprite.
     sf::Sprite& getIconSprite();
     
     /**
-     * @brief Aktualisiert die Symbolposition basierend auf der ausgewählten Option.
-     * @param windowWidth Breite des Fensters zur Positionsberechnung
+     * @brief Updates the icon position based on the selected option.
+     * @param windowWidth Width of the window for calculating the position
      */
     void updateIconPosition(float windowWidth);
 
-    /// Startet die Hintergrundmusik.
+    /// Starts the background music.
     void startMusic();
 
-    /// Stoppt die Hintergrundmusik.
+    /// Stops the background music.
     void stopMusic();
 
     /**
-     * @brief Verarbeitet Benutzerereignisse und leitet Menüoptionen ein.
-     * @param window Referenz auf das Fenster
-     * @param pipeline Referenz auf die Hintergrundsubtraktionspipeline
-     * @param cap Videoquelle zur Verarbeitung
-     * @param groundTruthMask Ground-Truth-Maske für Hintergrundsubtraktion
+     * @brief Processes user events and triggers menu options.
+     * @param window Reference to the window
+     * @param pipeline Reference to the background subtraction pipeline
+     * @param cap Video source to process
+     * @param groundTruthMask Ground truth mask for background subtraction
      */
     void processEvents(sf::RenderWindow &window, BackgroundSubtractionPipeline &pipeline, TrackingPipeline &tracking, MultiTracking &multiTracking,
                        cv::VideoCapture &cap, const cv::Mat &groundTruthMask);
 
-    // Hilfsmethoden zur Positionierung der Menüoptionen und Symbole
-    sf::Vector2f getPositionOfItem(int index); ///< Gibt die Position der Menüoption zurück
-    float getTextWidth(int index);             ///< Gibt die Textbreite der Menüoption zurück
-    float getTextHeight(int index);            ///< Gibt die Texthöhe der Menüoption zurück
+    // Helper methods for positioning the menu options and icons
+    sf::Vector2f getPositionOfItem(int index); ///< Returns the position of the menu option
+    float getTextWidth(int index);             ///< Returns the text width of the menu option
+    float getTextHeight(int index);            ///< Returns the text height of the menu option
 
 private:
     /**
-     * @brief Verarbeitet die Auswahl einer Menüoption und führt Aktionen entsprechend aus.
-     * @param selectedOption Die gewählte Menüoption
-     * @param window Referenz auf das Fenster
-     * @param pipeline Referenz auf die Hintergrundsubtraktionspipeline
-     * @param cap Videoquelle zur Verarbeitung
-     * @param groundTruthMask Ground-Truth-Maske für Hintergrundsubtraktion
+     * @brief Processes the selection of a menu option and performs the corresponding actions.
+     * @param selectedOption The chosen menu option
+     * @param window Reference to the window
+     * @param pipeline Reference to the background subtraction pipeline
+     * @param cap Video source to process
+     * @param groundTruthMask Ground truth mask for background subtraction
      */
     void handleMenuSelection(MenuOption selectedOption, sf::RenderWindow &window, BackgroundSubtractionPipeline &pipeline,TrackingPipeline &tracking, MultiTracking &multiTracking,
                              cv::VideoCapture &cap, const cv::Mat &groundTruthMask);
 
-    int selectedItemIndex;                    ///< Aktuell ausgewählte Menüoption
-    sf::Font font;                            ///< Schriftart für Menüoptionen
-    sf::Text menu[MAX_NUMBER_OF_ITEMS];       ///< Array für Menütexte
-    sf::Texture backgroundTexture;            ///< Hintergrundbildtextur
-    sf::Sprite backgroundSprite;              ///< Hintergrund-Sprite
-    sf::Texture iconTexture;                  ///< Symboltextur für Auswahl
-    sf::Sprite iconSprite;                    ///< Symbol-Sprite
-    sf::Music backgroundMusic;                ///< Hintergrundmusik
+    int selectedItemIndex;                    ///< Currently selected menu option
+    sf::Font font;                            ///< Font for the menu options
+    sf::Text menu[MAX_NUMBER_OF_ITEMS];       ///< Array of menu texts
+    sf::Texture backgroundTexture;            ///< Background image texture
+    sf::Sprite backgroundSprite;              ///< Background sprite
+    sf::Texture iconTexture;                  ///< Icon texture for the selection
+    sf::Sprite iconSprite;                    ///< Icon sprite
+    sf::Music backgroundMusic;                ///< Background music
 };
 
 #endif  // STARTMENU_HPP

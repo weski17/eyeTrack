@@ -1,14 +1,14 @@
 /**
  * @file Ball.cpp
- * @brief Zufällige Erzeugung und Bewegung der Spielbälle.
+ * @brief Random creation and movement of the game balls.
  */
 #include "Ball.hpp"
 #include <random>
 
-// Globale Liste für Bälle
+// Global list of balls
 std::list<Ball> ballList;
 
-// Konstruktor: Erstellt einen neuen Ball mit zufälliger Farbe
+// Constructor: creates a new ball with a random colour
 Ball::Ball(int row, int col)
 {
     std::random_device rd;
@@ -18,21 +18,21 @@ Ball::Ball(int row, int col)
 
     radius = std::uniform_int_distribution<int>(20, 40)(gen);
     x = std::uniform_int_distribution<int>(radius, col - radius)(gen);
-    y = 0; // Start oben am Bildschirmrand
+    y = 0; // Start at the top edge of the screen
     vx = distX(gen);
     vy = distY(gen);
 
-    // Zufällige Farbzuweisung (BGR), je 50 %: Grün = +1 Punkt, Pink = -1 Punkt
+    // Random colour (BGR), 50 % each: green = +1 point, pink = -1 point
     color = (std::uniform_int_distribution<int>(0, 1)(gen) == 0)
-                ? cv::Scalar(0, 255, 0)      // Grün
+                ? cv::Scalar(0, 255, 0)      // Green
                 : cv::Scalar(255, 187, 255); // Pink
 }
 
-// Verschiebt den Ball basierend auf seiner Geschwindigkeit
+// Moves the ball according to its velocity
 void Ball::move(float deltaTime, int cols)
 {
-    // Hinweis: Das Abschneiden auf int macht aus |vx| <= 0.5 immer 0 (Bälle fallen senkrecht),
-    // aus vy zwischen 1 und 3 wird 1 oder 2 Pixel pro Frame.
+    // Note: truncating to int always turns |vx| <= 0.5 into 0 (balls fall straight down),
+    // and vy between 1 and 3 into 1 or 2 pixels per frame.
     x += static_cast<int>(vx * deltaTime);
     y += static_cast<int>(vy * deltaTime);
 

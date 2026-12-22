@@ -1,12 +1,12 @@
 /**
  * @file MultiTracking.hpp
- * @brief Header-Datei für die MultiTracking-Klasse zur Verarbeitung und Verfolgung von Personen in Videoframes.
+ * @brief Header file of the MultiTracking class for processing and tracking persons in video frames.
  *
- * Diese Klasse enthält die Hauptpipeline für Multi-Object-Tracking, Visualisierung,
- * und FPS-Berechnung sowie Hilfsfunktionen für Optical Flow, Kalman-Filter, und Hintergrundsubtraktion.
+ * This class contains the main pipeline for multi-object tracking, visualization
+ * and FPS computation as well as helper functions for optical flow, Kalman filters and background subtraction.
  *
- * Wie sich die einzelnen Schritte im Ist-Zustand verhalten (inklusive bekannter Grenzen),
- * steht in docs/ALGORITHMEN.md und docs/EVALUATION.md.
+ * How the individual steps currently behave (including known limitations)
+ * is described in docs/ALGORITHMS.md and docs/EVALUATION.md.
  */
 
 #ifndef MULTITRACKING_HPP
@@ -23,36 +23,36 @@
 #include <tinyxml2.h>
 #include <algorithm>
 
-constexpr int MIN_TRACKED_POINTS = 60;      ///< Unter dieser Punktzahl werden neue Keypoints angefordert.
-constexpr double MIN_AREA = 4500.0;         ///< Mindestfläche (Pixel²) für relevante Konturen.
+constexpr int MIN_TRACKED_POINTS = 60;      ///< Below this number of points new keypoints are requested.
+constexpr double MIN_AREA = 4500.0;         ///< Minimum area (pixels²) for relevant contours.
 
 /**
  * @struct BoundingBox
- * @brief Struktur zur Darstellung einer Bounding Box in einem Frame.
+ * @brief Struct representing a bounding box in a frame.
  *
- * Enthält Informationen zur Position und Größe der Bounding Box sowie die zugehörige Frame- und Objekt-ID.
+ * Holds the position and size of the bounding box as well as the associated frame and object ID.
  */
 struct BoundingBox {
-    int frame;          ///< Frame-Nummer
-    int id;             ///< ID der Bounding Box
-    float xtl, ytl;     ///< Obere linke Ecke (x, y)
-    float xbr, ybr;     ///< Untere rechte Ecke (x, y)
+    int frame;          ///< Frame number
+    int id;             ///< ID of the bounding box
+    float xtl, ytl;     ///< Top left corner (x, y)
+    float xbr, ybr;     ///< Bottom right corner (x, y)
 
     /**
-     * @brief Konstruktor für die BoundingBox-Struktur.
-     * @param f Frame-Nummer
-     * @param i ID der Bounding Box
-     * @param x1 Obere linke Ecke x-Koordinate
-     * @param y1 Obere linke Ecke y-Koordinate
-     * @param x2 Untere rechte Ecke x-Koordinate
-     * @param y2 Untere rechte Ecke y-Koordinate
+     * @brief Constructor of the BoundingBox struct.
+     * @param f Frame number
+     * @param i ID of the bounding box
+     * @param x1 Top left corner x coordinate
+     * @param y1 Top left corner y coordinate
+     * @param x2 Bottom right corner x coordinate
+     * @param y2 Bottom right corner y coordinate
      */
     BoundingBox(int f, int i, float x1, float y1, float x2, float y2)
         : frame(f), id(i), xtl(x1), ytl(y1), xbr(x2), ybr(y2) {}
 
     /**
-     * @brief Berechnet die Fläche der Bounding Box.
-     * @return Fläche der Bounding Box.
+     * @brief Computes the area of the bounding box.
+     * @return Area of the bounding box.
      */
     float area() const {
         return std::max(0.0f, xbr - xtl) * std::max(0.0f, ybr - ytl);
@@ -61,185 +61,185 @@ struct BoundingBox {
 
 /**
  * @class MultiTracking
- * @brief Klasse für Multi-Object-Tracking in Videoframes.
+ * @brief Class for multi-object tracking in video frames.
  *
- * Diese Klasse implementiert die Hauptpipeline für die Verarbeitung von Videoframes, 
- * einschließlich Hintergrundsubtraktion, Konturenerkennung, Zuordnung von Konturen zu Tracks, 
- * Anwendung von Optical Flow, Aktualisierung von Kalman-Filtern, und Berechnung von Tracking-Metriken.
+ * This class implements the main pipeline for processing video frames,
+ * including background subtraction, contour detection, assignment of contours to tracks,
+ * optical flow, updating of Kalman filters and computation of tracking metrics.
  */
 class MultiTracking {
 public:
     /**
-     * @brief Konstruktor. Initialisiert die Tracking-Klasse.
+     * @brief Constructor. Initializes the tracking class.
      */
     MultiTracking();
 
     /**
-     * @brief Destruktor. Gibt Ressourcen frei.
+     * @brief Destructor. Releases resources.
      */
     ~MultiTracking();
 
     /**
-     * @brief Hauptpipeline für die Verarbeitung eines Frames.
-     * @param frame Das aktuelle Videoframe.
+     * @brief Main pipeline for processing one frame.
+     * @param frame The current video frame.
      *
-     * Führt alle Schritte der Tracking-Pipeline aus, einschließlich Hintergrundsubtraktion,
-     * Konturenerkennung, Zuordnung von Konturen zu Tracks, Anwendung von Optical Flow,
-     * Aktualisierung von Kalman-Filtern, Datenübergabe an die Spiellogik, Visualisierung
-     * und FPS-Messung.
+     * Runs all steps of the tracking pipeline, including background subtraction,
+     * contour detection, assignment of contours to tracks, optical flow,
+     * updating of Kalman filters, hand-over of data to the game logic, visualization
+     * and FPS measurement.
      */
     void processFrame(const cv::Mat& frame);
 
     /**
-     * @brief Visualisiert die Tracking-Ergebnisse.
-     * @param frame Das aktuelle Videoframe.
+     * @brief Visualizes the tracking results.
+     * @param frame The current video frame.
      *
-     * Zeichnet Bounding Boxes, IDs, Centroids und Keypoints für jede verfolgte Person auf das Frame.
-     * Speichert das visualisierte Video und zeigt es in einem OpenCV-Fenster an.
+     * Draws bounding boxes, IDs, centroids and keypoints for every tracked person onto the frame.
+     * Saves the visualized video and shows it in an OpenCV window.
      */
     void visualize(const cv::Mat& frame) const;
 
     /**
-     * @brief Berechnet und misst die Frames per Second (FPS).
-     * @param frame Das aktuelle Videoframe.
+     * @brief Computes and measures the frames per second (FPS).
+     * @param frame The current video frame.
      *
-     * Verwendet die Zeitstempel der Frames, um die aktuelle FPS zu berechnen und gibt diese
-     * alle 1 Sekunde aus.
+     * Uses the timestamps of the frames to compute the current FPS and prints it
+     * every 1 second.
      */
     void measureFPS(const cv::Mat& frame);
 
     /**
-     * @brief Lädt die Ground-Truth-Daten aus einer XML-Datei.
-     * @param xmlFilePath Pfad zur XML-Datei mit den Ground-Truth-Daten.
-     * @param frameCounter Referenz auf den Frame-Zähler (wird nicht verwendet und kann entfernt werden).
+     * @brief Loads the ground truth data from an XML file.
+     * @param xmlFilePath Path to the XML file with the ground truth data.
+     * @param frameCounter Reference to the frame counter (unused and can be removed).
      *
-     * Verwendet TinyXML2, um die XML-Datei zu laden und speichert die Bounding Boxes für jeden Frame
-     * in der `groundTruthData`-Map.
+     * Uses TinyXML2 to load the XML file and stores the bounding boxes of every frame
+     * in the `groundTruthData` map.
      */
     void loadGroundTruth(const std::string& xmlFilePath, int& frameCounter);
 
     /**
-     * @brief Berechnet die Intersection over Union (IoU) zwischen zwei Bounding Boxes.
-     * @param box1 Erste Bounding Box.
-     * @param box2 Zweite Bounding Box.
-     * @return IoU-Wert zwischen den beiden Bounding Boxes.
+     * @brief Computes the Intersection over Union (IoU) between two bounding boxes.
+     * @param box1 First bounding box.
+     * @param box2 Second bounding box.
+     * @return IoU value between the two bounding boxes.
      */
     float calculateIoU(const BoundingBox& box1, const BoundingBox& box2) const;
 
     /**
-     * @brief Testet die IoU-Berechnung zwischen getrackten Bounding Boxes und Ground-Truth-Daten.
+     * @brief Tests the IoU computation between tracked bounding boxes and ground truth data.
      *
-     * Achtung: testIoU() und die folgenden Metriken vergleichen jeden Ground-Truth-Frame
-     * mit dem Zustand der Tracks zum Zeitpunkt des Aufrufs (keine Historie je Frame) und
-     * werden derzeit nirgends aufgerufen.
+     * Caution: testIoU() and the following metrics compare every ground truth frame
+     * with the state of the tracks at the time of the call (no per-frame history) and
+     * are currently not called anywhere.
      *
-     * Durchläuft alle Frames und berechnet die IoU zwischen den Ground-Truth-Boxen und den vom Tracking-System
-     * generierten Boxen. Gibt die Ergebnisse und die durchschnittliche IoU aus.
+     * Iterates over all frames and computes the IoU between the ground truth boxes and the boxes
+     * generated by the tracking system. Prints the results and the average IoU.
      */
     void testIoU();
 
     /**
-     * @brief Berechnet die Multiple Object Tracking Accuracy (MOTA).
-     * @return Der berechnete MOTA-Wert.
+     * @brief Computes the Multiple Object Tracking Accuracy (MOTA).
+     * @return The computed MOTA value.
      *
-     * MOTA berücksichtigt False Negatives (FN), False Positives (FP) und ID-Switches (IDSW) 
-     * im Verhältnis zu den Ground-Truth-Objekten.
-     * @note Die Zuordnung wird je Frame neu aufgebaut, ID-Switches werden dadurch nicht gezählt.
+     * MOTA considers false negatives (FN), false positives (FP) and ID switches (IDSW)
+     * in relation to the ground truth objects.
+     * @note The assignment is rebuilt for every frame, so ID switches are not counted.
      */
     float calculateMOTA();
 
     /**
-     * @brief Berechnet den F1-Score für das Tracking.
-     * @return Der berechnete F1-Score.
+     * @brief Computes the F1 score of the tracking.
+     * @return The computed F1 score.
      *
-     * Der F1-Score ist das harmonische Mittel von Präzision und Recall und gibt eine ausgewogene
-     * Metrik für die Tracking-Performance.
+     * The F1 score is the harmonic mean of precision and recall and gives a balanced
+     * metric for the tracking performance.
      */
     float calculateF1Score();
 
     /**
-     * @brief Berechnet die Mean Average Precision (mAP) für das Tracking.
-     * @return Der berechnete mAP-Wert.
+     * @brief Computes the Mean Average Precision (mAP) of the tracking.
+     * @return The computed mAP value.
      *
-     * Die mAP ist ein Durchschnitt der Average Precision (AP) über alle Klassen oder Objekte.
+     * The mAP is an average of the Average Precision (AP) over all classes or objects.
      */
     float calculateMeanAveragePrecision();
 
 private:
-    std::unordered_map<int, std::vector<BoundingBox>> groundTruthData; ///< Ground-Truth-Daten: Frame -> Bounding Boxes
+    std::unordered_map<int, std::vector<BoundingBox>> groundTruthData; ///< Ground truth data: frame -> bounding boxes
 
-    std::map<int, Person> tracks;           ///< Alle aktiven Tracks, zugeordnet nach Track-ID.
-    int nextId;                             ///< Nächste verfügbare ID für neue Tracks.
-    cv::Mat prevGrayFrame;                  ///< Vorheriges Graustufen-Frame für Optical Flow.
-    TrackingPipeline trackingPipeline;      ///< Objekt der TrackingPipeline für spezifische Tracking-Logik.
-    std::map<int, cv::KalmanFilter> kalmanFilters; ///< Kalman-Filter für jeden Track.
+    std::map<int, Person> tracks;           ///< All active tracks, indexed by track ID.
+    int nextId;                             ///< Next available ID for new tracks.
+    cv::Mat prevGrayFrame;                  ///< Previous grayscale frame for optical flow.
+    TrackingPipeline trackingPipeline;      ///< TrackingPipeline object for specific tracking logic.
+    std::map<int, cv::KalmanFilter> kalmanFilters; ///< Kalman filter of every track.
 
     /**
-     * @brief Vereinfachte Zuordnung in Anlehnung an die Ungarische Methode.
-     *        Zeilen- und Spaltenreduktion, danach gierige Wahl der Nullen (keine augmentierenden
-     *        Pfade, daher nicht garantiert optimal).
-     * @param costMatrix Kostenmatrix für die Zuordnung.
-     * @return Ein Vektor mit den Zuordnungen, wobei der Index dem Track entspricht und der Wert die zugeordnete Kontur ist.
+     * @brief Simplified assignment modelled on the Hungarian method.
+     *        Row and column reduction, then greedy selection of zeros (no augmenting
+     *        paths, therefore not guaranteed to be optimal).
+     * @param costMatrix Cost matrix for the assignment.
+     * @return A vector of assignments where the index is the track and the value is the assigned contour.
      */
     std::vector<int> hungarianAlgorithm(const std::vector<std::vector<double>>& costMatrix);
 
     /**
-     * @brief Vergleicht zwei HSV-Histogramme.
-     * @param hist1 Erstes Histogramm.
-     * @param hist2 Zweites Histogramm.
-     * @return Ähnlichkeitswert zwischen den Histogrammen.
+     * @brief Compares two HSV histograms.
+     * @param hist1 First histogram.
+     * @param hist2 Second histogram.
+     * @return Similarity value between the histograms.
      */
     double compareHistograms(const cv::Mat& hist1, const cv::Mat& hist2);
 
     /**
-     * @brief Berechnet das HSV-Histogramm für eine gegebene Kontur.
-     * @param frame Das aktuelle Videoframe.
-     * @param contour Die zu analysierende Kontur.
-     * @return HSV-Histogramm der Kontur.
+     * @brief Computes the HSV histogram of a given contour.
+     * @param frame The current video frame.
+     * @param contour The contour to analyse.
+     * @return HSV histogram of the contour.
      */
     static cv::Mat calculateHsvHistogram(const cv::Mat& frame, const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Führt KNN-basierte Hintergrundsubtraktion aus.
-     * @param frame Das aktuelle Videoframe.
-     * @return Maske nach der Hintergrundsubtraktion.
+     * @brief Performs KNN-based background subtraction.
+     * @param frame The current video frame.
+     * @return Mask after background subtraction.
      */
     cv::Mat applyKnn(const cv::Mat& frame);
 
     /**
-     * @brief Findet Konturen in der gegebenen Maske.
-     * @param mask Die Binärmaske.
-     * @return Ein Vektor aller gefundenen, gefilterten Konturen.
+     * @brief Finds contours in the given mask.
+     * @param mask The binary mask.
+     * @return A vector of all contours found and filtered.
      */
     std::vector<std::vector<cv::Point>> findContours(const cv::Mat& mask);
 
     /**
-     * @brief Lucas-Kanade je Track auf dessen trackedPoints, sonst Kalman-Vorhersage.
-     * @param frame Das aktuelle Videoframe.
-     * @param contours Die zu analysierenden Konturen.
+     * @brief Lucas-Kanade per track on its trackedPoints, otherwise Kalman prediction.
+     * @param frame The current video frame.
+     * @param contours The contours to analyse.
      */
     void applyOpticalFlow(const cv::Mat& frame, std::vector<std::vector<cv::Point>>& contours);
 
     /**
-     * @brief Initialisiert einen Kalman-Filter für die gegebene Person.
-     * @param person Die zu verfolgende Person.
+     * @brief Initializes a Kalman filter for the given person.
+     * @param person The person to track.
      */
     void initializeKalmanFilter(Person& person);
 
     /**
-     * @brief Aktualisiert die Zustände aller Kalman-Filter.
+     * @brief Updates the states of all Kalman filters.
      */
     void updateKalmanFilters();
 
     /**
-     * @brief Ordnet erkannte Konturen den bestehenden Tracks zu.
-     * @param contours Die zuzuordnenden Konturen.
-     * @param frame Das aktuelle Videoframe.
+     * @brief Assigns detected contours to the existing tracks.
+     * @param contours The contours to assign.
+     * @param frame The current video frame.
      */
     void assignContoursToTracks(const std::vector<std::vector<cv::Point>>& contours, const cv::Mat& frame);
 
     /**
-     * @brief Platzhalter: vereinfacht die Konturen, gibt sie aber noch nicht weiter.
+     * @brief Placeholder: simplifies the contours but does not pass them on yet.
      */
     void passDataToGameLogic();
 };

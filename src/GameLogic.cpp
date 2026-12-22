@@ -1,6 +1,6 @@
 /**
  * @file GameLogic.cpp
- * @brief Spielschleife, Kollisionen, Punktestand und Endbildschirm des Single Mode.
+ * @brief Game loop, collisions, score and end screen of Single Mode.
  */
 #include "GameLogic.hpp"
 #include "Video.hpp"
@@ -13,103 +13,103 @@ GameLogic::GameLogic(TrackingPipeline &trackingPipeline)
 
 GameLogic::~GameLogic() {}
 
-// Eine Runde: Kamerabild lesen, Person verfolgen, Bälle zeichnen, Treffer werten, anzeigen
+// One round: read the camera frame, track the person, draw balls, score hits, display
 void GameLogic::runSingleMode(cv::VideoCapture &cap)
 {
     // Create a resizable OpenCV window
     cv::namedWindow("Single Mode", cv::WINDOW_NORMAL);
 
     cv::Mat frame;
-    sf::Clock clock;                      // Timer für das Spiel
-    sf::Time timeLimit = sf::seconds(60); // Zeitbegrenzung auf 1 Minute
+    sf::Clock clock;                      // Timer of the game
+    sf::Time timeLimit = sf::seconds(60); // Time limit of 1 minute
 
     while (true)
     {
         cap >> frame;
         if (frame.empty())
         {
-            std::cout << "Video-Tracking abgeschlossen." << std::endl;
+            std::cout << "Video tracking finished." << std::endl;
             break;
         }
 
         try
         {
-            // Verarbeite das Frame mit der Tracking-Pipeline
+            // Process the frame with the tracking pipeline
             tracking.processFrame(frame);
             const std::vector<cv::Point> &contour = tracking.getTrackedContour();
 
-            // Füge Bälle hinzu und zeichne sie
+            // Add balls and draw them
             frame = addBallsToPicture(frame);
 
-            // Keine Konturen zeichnen, nur intern verwenden
+            // Do not draw contours, only use them internally
             if (!contour.empty())
             {
-                // Die Kontur bleibt intern verfügbar für die Kollisionserkennung
+                // The contour stays available internally for collision detection
             }
 
-            // Kollisionen prüfen
+            // Check collisions
             handleCollisions(contour);
 
-            // Punktzahl anzeigen
+            // Show the score
             drawScore(frame);
 
-            // Zeit anzeigen
+            // Show the time
             sf::Time elapsedTime = clock.getElapsedTime();
             int remainingTime = static_cast<int>(timeLimit.asSeconds() - elapsedTime.asSeconds());
             cv::putText(frame, "Time: " + std::to_string(remainingTime) + " s", cv::Point(10, 100),
                         cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), 2);
 
-            // Wenn die Zeit abgelaufen ist, beende das Spiel
+            // End the game when the time is up
             if (elapsedTime >= timeLimit)
             {
                 std::cout << "Time's up!" << std::endl;
                 break;
             }
 
-            // Ergebnis anzeigen
+            // Show the result
             cv::imshow("Single Mode", frame);
         }
         catch (const std::exception &e)
         {
-            std::cerr << "Fehler beim Tracking: " << e.what() << std::endl;
+            std::cerr << "Tracking error: " << e.what() << std::endl;
             break;
         }
 
-        // Beende bei 'q'
+        // Quit on 'q'
         if (cv::waitKey(30) == 'q')
         {
-            std::cout << "Spiel manuell beendet." << std::endl;
+            std::cout << "Game stopped manually." << std::endl;
             break;
         }
     }
 
-    // Endbildschirm anzeigen
+    // Show the end screen
     displayEndScreen();
-    cv::destroyAllWindows(); // Fenster schließen
+    cv::destroyAllWindows(); // Close windows
 }
 
-// Treffer: Ein Konturpunkt liegt höchstens einen Ballradius vom Mittelpunkt entfernt.
-// Geprüft werden nur die Stützpunkte der Kontur (CHAIN_APPROX_SIMPLE), nicht die Fläche.
+// Hit: a contour point is at most one ball radius away from the centre.
+// Only the vertices of the contour are checked (CHAIN_APPROX_SIMPLE), not the area.
 void GameLogic::handleCollisions(const std::vector<cv::Point> &contour)
 {
     ballList.remove_if([&contour, this](Ball &ball)
                        {
         for (const cv::Point& point : contour) {
             if (cv::norm(cv::Point(ball.getX(), ball.getY()) - point) <= ball.radius) {
-                // Punktelogik basierend auf der Farbe des Balls
+                // Scoring logic based on the colour of the ball
                 if (ball.getColor() == cv::Scalar(0, 255, 0)) {
-                    score++; // Grüner Ball: +1 Punkt
+                    score++; // Green ball: +1 point
                 } else if (ball.getColor() == cv::Scalar(255, 187, 255)) {
-                    score = std::max(0, score - 1); // Pinkfarbener Ball: -1 Punkt, nicht unter 0
+                    score = std::max(0, score - 1); // Pink ball: -1 point, not below 0
                 }
-                std::cout << "Aktuelle Punktzahl: " << score << std::endl;
+                std::cout << "Current score: " << score << std::endl;
                 return true;
             }
         }
         return false; });
 }
 
-// cv::Scalar ist in BGR: (238, 26, 118) erscheint hier blauviolett, nicht pink wie im Menü
+// cv::Scalar is BGR: (238, 26, 118) appears blue-violet here, not pink as in the menu
 void GameLogic::drawScore(cv::Mat &frame)
 {
     cv::putText(frame, "Score: " + std::to_string(score), cv::Point(10, 50),
@@ -118,7 +118,7 @@ void GameLogic::drawScore(cv::Mat &frame)
                 cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), 2);
 }
 
-// Eigenes SFML-Fenster mit Ergebnis. Kehrt erst zurück, wenn es geschlossen wird.
+// Separate SFML window with the result. Returns only once it is closed.
 void GameLogic::displayEndScreen()
 {
     sf::RenderWindow endWindow(sf::VideoMode(800, 600), "Game Over");
@@ -126,7 +126,7 @@ void GameLogic::displayEndScreen()
     sf::Texture backgroundTexture;
     if (!backgroundTexture.loadFromFile("assets/fotos/results.jpg"))
     {
-        std::cerr << "Fehler beim Laden des Hintergrundbildes!" << std::endl;
+        std::cerr << "Failed to load the background image!" << std::endl;
         return;
     }
     sf::Sprite backgroundSprite;
@@ -138,7 +138,7 @@ void GameLogic::displayEndScreen()
     sf::Font font;
     if (!font.loadFromFile("font/Game-Of-Squids.ttf"))
     {
-        std::cerr << "Fehler beim Laden der Schriftart!" << std::endl;
+        std::cerr << "Failed to load the font!" << std::endl;
         return;
     }
 
@@ -151,8 +151,8 @@ void GameLogic::displayEndScreen()
         (endWindow.getSize().x - resultText.getLocalBounds().width) / 2,
         (endWindow.getSize().y - resultText.getLocalBounds().height) / 2);
 
-    // Zielpunktzahl; muss zum Text "Winning Score: 15" in drawScore() passen
-    const int targetScore = 15; // Beispielziel
+    // Target score; must match the text "Winning Score: 15" in drawScore()
+    const int targetScore = 15; // Example target
     if (score >= targetScore)
     {
         resultText.setString("Success! Score: " + std::to_string(score));
@@ -173,14 +173,14 @@ void GameLogic::displayEndScreen()
     sf::Texture iconTexture;
     if (!iconTexture.loadFromFile("assets/fotos/Symbol.png"))
     {
-        std::cerr << "Fehler beim Laden des Symbols!" << std::endl;
+        std::cerr << "Failed to load the icon!" << std::endl;
         return;
     }
     sf::Sprite iconSprite;
     iconSprite.setTexture(iconTexture);
     iconSprite.setScale(0.3f, 0.3f);
 
-    // Menü unter dem Ergebnis; das Symbol markiert die Auswahl
+    // Menu below the result; the icon marks the selection
     const std::vector<std::string> options = {"New Game", "Exit"};
     std::vector<sf::Text> menuItems;
     for (size_t i = 0; i < options.size(); ++i)
@@ -234,8 +234,8 @@ void GameLogic::displayEndScreen()
                 {
                     if (selectedItemIndex == 0)
                     {
-                        // Neue Runde mit frisch geöffneter Kamera (rekursiver Aufruf).
-                        // Punktestand und Ball-Liste werden dabei nicht zurückgesetzt.
+                        // New round with a freshly opened camera (recursive call).
+                        // Score and ball list are not reset.
                         endWindow.close();
                         cv::VideoCapture newCap(0);
                         if (!newCap.isOpened())

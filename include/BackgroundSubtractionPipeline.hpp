@@ -1,11 +1,11 @@
 /**
  * @file BackgroundSubtractionPipeline.hpp
- * @brief Hintergrundsubtraktion mit drei Verfahren (KNN, MOG2, Min/Max-Intervall),
- *        Nachbearbeitung der Masken und Metriken.
+ * @brief Background subtraction with three methods (KNN, MOG2, min/max interval),
+ *        mask post-processing and metrics.
  *
- * Die Klasse wird an zwei Stellen benutzt: im Menüpunkt "BG Subtraction" (schreibt
- * die Masken als Videos) und in der TrackingPipeline, die nur Vorverarbeitung,
- * KNN und improveMask() verwendet. Details: docs/ALGORITHMEN.md.
+ * The class is used in two places: in the menu item "BG Subtraction" (writes
+ * the masks as videos) and in TrackingPipeline, which only uses preprocessing,
+ * KNN and improveMask(). Details: docs/ALGORITHMS.md.
  */
 #ifndef BACKGROUNDSUBTRACTIONPIPELINE_HPP
 #define BACKGROUNDSUBTRACTIONPIPELINE_HPP
@@ -16,140 +16,140 @@
 
 /**
  * @struct Metrics
- * @brief Pixelweise Gütemaße einer Vordergrundmaske gegenüber einer Referenzmaske.
+ * @brief Pixel-wise quality measures of a foreground mask against a reference mask.
  */
 struct Metrics {
-    double precision;  ///< Präzision der Vorhersage
-    double recall;     ///< Trefferquote (Recall)
-    double f1;         ///< F1-Score (harmonisches Mittel aus Präzision und Recall)
-    double accuracy;   ///< Genauigkeit
-    double iou;        ///< Intersection over Union (IoU) für die Überlappung
+    double precision;  ///< Precision of the prediction
+    double recall;     ///< Recall (hit rate)
+    double f1;         ///< F1 score (harmonic mean of precision and recall)
+    double accuracy;   ///< Accuracy
+    double iou;        ///< Intersection over Union (IoU) for the overlap
 };
 
 /**
  * @class BackgroundSubtractionPipeline
- * @brief Trennt bewegten Vordergrund vom Hintergrund und liefert binäre Masken.
+ * @brief Separates moving foreground from the background and returns binary masks.
  */
 class BackgroundSubtractionPipeline {
 public:
-    BackgroundSubtractionPipeline();  ///< Konstruktor: Initialisiert die Hintergrundsubtraktoren und andere Variablen
+    BackgroundSubtractionPipeline();  ///< Constructor: initializes the background subtractors and other variables
 
     /**
-     * @brief Legt MOG2- und KNN-Subtraktor mit ihren Parametern an und setzt das Intervallmodell zurück.
+     * @brief Creates the MOG2 and KNN subtractors with their parameters and resets the interval model.
      */
     void initializeBackgroundSubtractor();
 
     /**
-     * @brief Vorverarbeitung: 3x3-Gauß-Weichzeichner (Sigma 0.2) auf dem BGR-Bild.
-     * @param frame Eingabebild im BGR-Format
-     * @return Vorverarbeitetes Bild im BGR-Format
-     * @note Bei diesem kleinen Sigma verändert der Filter 8-Bit-Bilder praktisch nicht.
+     * @brief Preprocessing: 3x3 Gaussian blur (sigma 0.2) on the BGR image.
+     * @param frame Input image in BGR format
+     * @return Preprocessed image in BGR format
+     * @note With such a small sigma the filter practically does not change 8-bit images.
      */
     cv::Mat applyPreprocessing(const cv::Mat& frame);
 
     /**
-     * @brief Wendet den MOG2-Algorithmus (Mixture of Gaussians) auf das Eingabebild an.
-     * @param frame Eingabebild im BGR-Format
-     * @return Binäre Maske, die den Vordergrund darstellt (Schattenpixel entfernt)
+     * @brief Applies the MOG2 algorithm (Mixture of Gaussians) to the input image.
+     * @param frame Input image in BGR format
+     * @return Binary mask representing the foreground (shadow pixels removed)
      */
     cv::Mat applyMixtureOfGaussians(const cv::Mat& frame);
 
     /**
-     * @brief Wendet den KNN-Algorithmus auf das Eingabebild an.
-     * @param frame Eingabebild im BGR-Format
-     * @return Binäre Maske, die den Vordergrund darstellt (Schattenpixel entfernt)
+     * @brief Applies the KNN algorithm to the input image.
+     * @param frame Input image in BGR format
+     * @return Binary mask representing the foreground (shadow pixels removed)
      */
     cv::Mat applyKNN(const cv::Mat& frame);
 
     /**
-     * @brief Eigenes Verfahren: Min/Max-Intervall je Pixel und Farbkanal.
+     * @brief Custom method: min/max interval per pixel and colour channel.
      *
-     * Die ersten 40 Frames bauen das Intervall auf (Rückgabe: leere Maske). Danach ist
-     * ein Pixel Vordergrund, wenn ein Kanal außerhalb des um eine Toleranz erweiterten
-     * Intervalls liegt und es nicht als Schatten eingestuft wird.
+     * The first 40 frames build up the interval (return value: empty mask). After that,
+     * a pixel is foreground if one channel lies outside the interval widened by a tolerance
+     * and the pixel is not classified as shadow.
      *
-     * @param frame Eingabebild im BGR-Format (3 Kanäle)
-     * @return Binäre Maske; leere cv::Mat, wenn das Bild keine 3 Kanäle hat
+     * @param frame Input image in BGR format (3 channels)
+     * @return Binary mask; empty cv::Mat if the image does not have 3 channels
      */
     cv::Mat IntervalBGSubtraction(const cv::Mat& frame);
 
     /**
-     * @brief Glättet eine Maske: Otsu-Schwelle, Median, Dilatation, Closing, Opening.
-     * @param inputMask Binäre Maske, die verbessert werden soll
-     * @return Verbesserte binäre Maske
+     * @brief Smooths a mask: Otsu threshold, median, dilation, closing, opening.
+     * @param inputMask Binary mask to be improved
+     * @return Improved binary mask
      */
     cv::Mat improveMask(const cv::Mat& inputMask);
 
     /**
-     * @brief Lädt den ersten Frame eines Videos und binarisiert ihn mit Otsu als Referenzmaske.
-     * @param videoPath Dateipfad zum Video
-     * @return Binäre Maske; leer bei Fehlern
+     * @brief Loads the first frame of a video and binarizes it with Otsu as a reference mask.
+     * @param videoPath File path of the video
+     * @return Binary mask; empty on errors
      */
     cv::Mat loadFirstFrameAsGroundTruth(const std::string& videoPath);
 
     /**
-     * @brief Berechnet Metriken zur Bewertung der Genauigkeit der Masken.
-     * @param predictedMask Berechnete Maske der Hintergrundsubtraktion
-     * @param groundTruthMask Ground-Truth-Maske zur Bewertung
-     * @return Struktur mit berechneten Metriken
+     * @brief Computes metrics for evaluating the accuracy of the masks.
+     * @param predictedMask Mask computed by background subtraction
+     * @param groundTruthMask Ground truth mask for the evaluation
+     * @return Struct with the computed metrics
      */
     Metrics calculateMetrics(const cv::Mat& predictedMask, const cv::Mat& groundTruthMask);
 
     /**
-     * @brief Berechnet und zeigt Metriken für KNN, MOG2 und Intervallverfahren auf der Konsole.
-     * @param frame Eingabeframe im BGR-Format
-     * @param groundTruthMask Die Ground-Truth-Maske zur Bewertung
-     * @note Wird derzeit von keiner Stelle im Programm aufgerufen.
+     * @brief Computes metrics for KNN, MOG2 and the interval method and prints them to the console.
+     * @param frame Input frame in BGR format
+     * @param groundTruthMask The ground truth mask for the evaluation
+     * @note Currently not called from anywhere in the program.
      */
     void displayMetricsForMethods(const cv::Mat& frame, const cv::Mat& groundTruthMask);
 
     /**
-     * @brief Berechnet die drei Masken eines Frames und schreibt KNN und MOG2 in die Videos.
-     * @param frame Eingabeframe im BGR-Format
-     * @param groundTruthMask Wird derzeit nicht ausgewertet (es werden keine Metriken berechnet)
+     * @brief Computes the three masks of a frame and writes KNN and MOG2 to the videos.
+     * @param frame Input frame in BGR format
+     * @param groundTruthMask Currently not evaluated (no metrics are computed)
      */
     void saveBackgroundSubtractionResults(const cv::Mat& frame, const cv::Mat& groundTruthMask);
 
     /**
-     * @brief Speichert den ersten Frame eines Videos als PNG-Bilddatei.
-     * @param videoPath Pfad zum Video
-     * @param outputPath Pfad zum Verzeichnis für das Bild (wird bei Bedarf angelegt)
+     * @brief Saves the first frame of a video as a PNG image file.
+     * @param videoPath Path to the video
+     * @param outputPath Path to the directory for the image (created if necessary)
      */
     void saveFirstFrameAsPNG(const std::string& videoPath, const std::string& outputPath);
 
     /**
-     * @brief Öffnet die drei MJPG-VideoWriter (MOG2, KNN, Codebook) in Kameraauflösung mit 30 FPS.
-     * @param outputDirectory Verzeichnis für die Videoausgabe; muss bereits existieren
-     * @param cap VideoCapture-Objekt, das die Eingabequelle repräsentiert
+     * @brief Opens the three MJPG VideoWriters (MOG2, KNN, Codebook) at camera resolution with 30 FPS.
+     * @param outputDirectory Directory for the video output; must already exist
+     * @param cap VideoCapture object representing the input source
      */
     void initializeVideoWriters(const std::string &outputDirectory, cv::VideoCapture &cap);
 
     /**
-     * @brief Gibt VideoWriter-Ressourcen frei.
+     * @brief Releases the VideoWriter resources.
      */
     void releaseVideoWriters();
 
     /**
-     * @brief Initialisiert Videoquelle und lädt die Ground-Truth-Maske.
-     * @param videoPath Pfad zum Video
-     * @param cap VideoCapture-Objekt
-     * @param groundTruthMask Referenz zur Ground-Truth-Maske
-     * @param outputPath Pfad für die Ausgabe
-     * @return Erfolg (true) oder Fehler (false) bei der Initialisierung
+     * @brief Initializes the video source and loads the ground truth mask.
+     * @param videoPath Path to the video
+     * @param cap VideoCapture object
+     * @param groundTruthMask Reference to the ground truth mask
+     * @param outputPath Path for the output
+     * @return Success (true) or failure (false) of the initialization
      */
     bool initializeVideoAndLoadGroundTruth(const std::string& videoPath, cv::VideoCapture& cap, cv::Mat& groundTruthMask, const std::string& outputPath);
 
 private:
-    cv::VideoWriter outputVideoMOG2;      ///< VideoWriter für MOG2-Ergebnisse
-    cv::VideoWriter outputVideoKNN;       ///< VideoWriter für KNN-Ergebnisse
-    cv::VideoWriter outputVideoCodebook;  ///< VideoWriter für das Intervallverfahren (Schreiben ist auskommentiert)
+    cv::VideoWriter outputVideoMOG2;      ///< VideoWriter for MOG2 results
+    cv::VideoWriter outputVideoKNN;       ///< VideoWriter for KNN results
+    cv::VideoWriter outputVideoCodebook;  ///< VideoWriter for the interval method (writing is commented out)
 
-    cv::Ptr<cv::BackgroundSubtractorMOG2> mog2; ///< MOG2-Algorithmus für Hintergrundsubtraktion
-    cv::Ptr<cv::BackgroundSubtractorKNN> knn;   ///< KNN-Algorithmus für Hintergrundsubtraktion
+    cv::Ptr<cv::BackgroundSubtractorMOG2> mog2; ///< MOG2 algorithm for background subtraction
+    cv::Ptr<cv::BackgroundSubtractorKNN> knn;   ///< KNN algorithm for background subtraction
 
-    cv::Mat minInterval;  ///< Minimales Intervall für Hintergrundmodell
-    cv::Mat maxInterval;  ///< Maximales Intervall für Hintergrundmodell
-    int frameCount;       ///< Zähler der Lern-Frames des Intervallmodells (stoppt bei 40)
+    cv::Mat minInterval;  ///< Minimum of the interval for the background model
+    cv::Mat maxInterval;  ///< Maximum of the interval for the background model
+    int frameCount;       ///< Counter of the learning frames of the interval model (stops at 40)
 };
 
 #endif // BACKGROUNDSUBTRACTIONPIPELINE_HPP

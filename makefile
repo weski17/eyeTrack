@@ -1,29 +1,29 @@
-# Eye Track: Build mit GNU make. Aus dem Projektordner aufrufen.
+# Eye Track: build with GNU make. Run from the project folder.
 #
-#   make          baut ./startmenu
-#   make run      baut und startet das Programm
-#   make clean    entfernt Objektdateien und das Programm
-#   make help     listet die Ziele
+#   make          builds ./startmenu
+#   make run      builds and starts the program
+#   make clean    removes object files and the program
+#   make help     lists the targets
 #
-# Voraussetzungen und bekannte Probleme (z. B. -lstdc++fs unter macOS): docs/BUILD.md
+# Requirements and known issues (e.g. -lstdc++fs on macOS): docs/BUILD.md
 
 # Compiler
 CXX = g++
 
-# Compiler-Flags
+# Compiler flags
 CXXFLAGS = -Wall -std=c++17 `pkg-config --cflags opencv4`
 
-# SFML- und OpenCV-Bibliotheken
+# SFML and OpenCV libraries
 LDFLAGS = -lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio `pkg-config --libs opencv4` -lstdc++fs
 
-# Name der ausführbaren Datei
+# Name of the executable
 TARGET = startmenu
 
-# Verzeichnisse für Quell- und Header-Dateien
+# Directories for source and header files
 SRC_DIR = src
 INC_DIR = include
 
-# Quell-Dateien
+# Source files
 SRCS = $(SRC_DIR)/main.cpp \
        $(SRC_DIR)/startmenu.cpp \
        $(SRC_DIR)/BackgroundSubtractionPipeline.cpp \
@@ -33,34 +33,34 @@ SRCS = $(SRC_DIR)/main.cpp \
        $(SRC_DIR)/tinyxml2.cpp\
        $(SRC_DIR)/Video.cpp \
        $(SRC_DIR)/Ball.cpp \
-       $(SRC_DIR)/BallFunktions.cpp \
+       $(SRC_DIR)/BallFunctions.cpp \
        $(SRC_DIR)/GameLogic.cpp
 
 
-# Objekt-Dateien (erzeugt entsprechende Objektdateien im Quellverzeichnis)
+# Object files (created next to the sources in the source directory)
 OBJS = $(SRCS:$(SRC_DIR)/%.cpp=$(SRC_DIR)/%.o)
 
-# Standard-Ziel zum Erstellen des Projekts
-all: $(TARGET) ## Programm bauen
+# Default target that builds the project
+all: $(TARGET) ## Build the program
 
-# Verknüpfe Objektdateien, um die endgültige ausführbare Datei zu erstellen
+# Link the object files into the final executable
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $(TARGET) $(OBJS) $(LDFLAGS)
 
-# Kompiliere jede Quelldatei zu einer Objektdatei
+# Compile each source file into an object file
 $(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp
 	$(CXX) $(CXXFLAGS) -I$(INC_DIR) -c $< -o $@
 
-# Bereinige das Projekt (entferne Objektdateien und die ausführbare Datei)
-clean: ## Objektdateien und Programm entfernen
+# Clean the project (remove object files and the executable)
+clean: ## Remove object files and the program
 	rm -f $(OBJS) $(TARGET)
 
-# Start aus dem Projektordner, weil Assets und Ausgaben relative Pfade haben
-run: $(TARGET) ## Bauen und starten
+# Start from the project folder because assets and outputs use relative paths
+run: $(TARGET) ## Build and run
 	./$(TARGET)
 
-help: ## Diese Übersicht
+help: ## Show this overview
 	@grep -E '^[a-z]+:.*##' $(firstword $(MAKEFILE_LIST)) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
 
-# Phony-Ziele
+# Phony targets
 .PHONY: all clean run help

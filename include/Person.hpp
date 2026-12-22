@@ -1,9 +1,9 @@
 /**
  * @file Person.hpp
- * @brief Header-Datei für die Person-Klasse, die Eigenschaften und Methoden für das Tracking einzelner Personen enthält.
+ * @brief Header file of the Person class with properties and methods for tracking individual persons.
  *
- * Diese Klasse speichert Informationen über die Kontur, Bounding Box, Keypoints, und andere Eigenschaften eines Objekts,
- * das getrackt wird. Sie enthält Methoden zur Merkmalsextraktion und Verwaltung dieser Eigenschaften.
+ * This class stores information about the contour, bounding box, keypoints and other properties of an object
+ * that is being tracked. It provides methods for feature extraction and for managing these properties.
  */
 
 #ifndef PERSON_HPP
@@ -14,153 +14,153 @@
 
 /**
  * @class Person
- * @brief Repräsentiert eine zu trackende Person mit ihren Merkmalen und Methoden zur Analyse.
+ * @brief Represents a person to be tracked, with its features and analysis methods.
  */
 class Person {
 private:
-    int id; ///< Einzigartige ID des Tracks.
-    std::vector<cv::Point> contour; ///< Kontur des Objekts.
-    cv::Point centroid; ///< Schwerpunkt des Objekts.
-    cv::Rect boundingBox; ///< Bounding Box der Kontur.
-    double area; ///< Fläche der Kontur.
-    double aspectRatio; ///< Verhältnis von Breite zu Höhe der Bounding Box.
-    double compactness; ///< Kompaktheit der Kontur als Formparameter.
-    std::vector<cv::KeyPoint> keypoints; ///< Keypoints der Kontur.
-    cv::Mat hsvHistogram; ///< HSV-Histogramm für Farbmerkmale.
-    std::vector<cv::Point2f> trackedPoints; ///< Getrackte Punkte für Optical Flow.
+    int id; ///< Unique ID of the track.
+    std::vector<cv::Point> contour; ///< Contour of the object.
+    cv::Point centroid; ///< Centroid of the object.
+    cv::Rect boundingBox; ///< Bounding box of the contour.
+    double area; ///< Area of the contour.
+    double aspectRatio; ///< Width-to-height ratio of the bounding box.
+    double compactness; ///< Compactness of the contour as a shape parameter.
+    std::vector<cv::KeyPoint> keypoints; ///< Keypoints of the contour.
+    cv::Mat hsvHistogram; ///< HSV histogram for colour features.
+    std::vector<cv::Point2f> trackedPoints; ///< Tracked points for optical flow.
 
 public:
     /**
-     * @brief Standardkonstruktor.
+     * @brief Default constructor.
      */
     Person();
 
     /**
-     * @brief Konstruktor mit ID und Kontur.
-     * @param id Eindeutige ID des Tracks.
-     * @param contour Kontur des Objekts.
+     * @brief Constructor with ID and contour.
+     * @param id Unique ID of the track.
+     * @param contour Contour of the object.
      */
     Person(int id, const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Destruktor.
+     * @brief Destructor.
      */
     ~Person();
 
-    // Getter und Setter
+    // Getters and setters
     /**
-     * @brief Gibt die ID der Person zurück.
-     * @return ID der Person.
+     * @brief Returns the ID of the person.
+     * @return ID of the person.
      */
     int getId() const;
 
     /**
-     * @brief Setzt die ID der Person.
-     * @param id Eindeutige ID des Tracks.
+     * @brief Sets the ID of the person.
+     * @param id Unique ID of the track.
      */
     void setId(int id);
 
     /**
-     * @brief Gibt die Kontur des Objekts zurück.
-     * @return Vektor der Punkte, die die Kontur definieren.
+     * @brief Returns the contour of the object.
+     * @return Vector of the points that define the contour.
      */
     const std::vector<cv::Point>& getContour() const;
 
     /**
-     * @brief Setzt die Kontur des Objekts und berechnet abhängige Eigenschaften.
-     * @param contour Vektor der Punkte, die die Kontur definieren.
-     * @param frame Das aktuelle Videoframe.
+     * @brief Sets the contour of the object and computes dependent properties.
+     * @param contour Vector of the points that define the contour.
+     * @param frame The current video frame.
      */
     void setContour(const std::vector<cv::Point>& contour, const cv::Mat& frame);
 
     /**
-     * @brief Gibt den Schwerpunkt des Objekts zurück.
-     * @return Schwerpunkt der Kontur.
+     * @brief Returns the centroid of the object.
+     * @return Centroid of the contour.
      */
     cv::Point getCentroid() const;
 
     /**
-     * @brief Setzt den Schwerpunkt des Objekts.
-     * @param centroid Der Schwerpunkt der Kontur.
+     * @brief Sets the centroid of the object.
+     * @param centroid The centroid of the contour.
      */
     void setCentroid(const cv::Point& centroid);
 
     /**
-     * @brief Gibt die Bounding Box der Kontur zurück.
-     * @return Rechteck, das die Kontur umgibt.
+     * @brief Returns the bounding box of the contour.
+     * @return Rectangle enclosing the contour.
      */
     cv::Rect getBoundingBox() const;
 
     /**
-     * @brief Gibt die Fläche der Kontur zurück.
-     * @return Fläche der Kontur.
+     * @brief Returns the area of the contour.
+     * @return Area of the contour.
      */
     double getArea() const;
 
     /**
-     * @brief Gibt das Verhältnis von Breite zu Höhe der Bounding Box zurück.
-     * @return Aspect Ratio der Bounding Box.
+     * @brief Returns the width-to-height ratio of the bounding box.
+     * @return Aspect ratio of the bounding box.
      */
     double getAspectRatio() const;
 
     /**
-     * @brief Gibt die Kompaktheit der Kontur zurück.
-     * @return Kompaktheitswert der Kontur.
+     * @brief Returns the compactness of the contour.
+     * @return Compactness value of the contour.
      */
     double getCompactness() const;
 
     /**
-     * @brief Gibt die Keypoints der Kontur zurück.
-     * @return Vektor der Keypoints.
+     * @brief Returns the keypoints of the contour.
+     * @return Vector of the keypoints.
      */
     const std::vector<cv::KeyPoint>& getKeypoints() const;
 
     /**
-     * @brief Setzt die Keypoints der Kontur.
-     * @param keypoints Vektor der Keypoints.
+     * @brief Sets the keypoints of the contour.
+     * @param keypoints Vector of the keypoints.
      */
     void setKeypoints(const std::vector<cv::KeyPoint>& keypoints);
 
     /**
-     * @brief Gibt die getrackten Punkte zurück.
-     * @return Vektor der getrackten Punkte.
+     * @brief Returns the tracked points.
+     * @return Vector of the tracked points.
      */
     const std::vector<cv::Point2f>& getTrackedPoints() const;
 
     /**
-     * @brief Setzt die getrackten Punkte.
-     * @param points Vektor der getrackten Punkte.
+     * @brief Sets the tracked points.
+     * @param points Vector of the tracked points.
      */
     void setTrackedPoints(const std::vector<cv::Point2f>& points);
 
     /**
-     * @brief Gibt das HSV-Histogramm zurück.
-     * @return HSV-Histogramm der Kontur.
+     * @brief Returns the HSV histogram.
+     * @return HSV histogram of the contour.
      */
     cv::Mat getHsvHistogram() const;
 
     /**
-     * @brief Setzt das HSV-Histogramm.
-     * @param histogram Das HSV-Histogramm.
+     * @brief Sets the HSV histogram.
+     * @param histogram The HSV histogram.
      */
     void setHsvHistogram(const cv::Mat& histogram);
 
-    // Methoden zur Merkmalsextraktion
+    // Feature extraction methods
     /**
-     * @brief Berechnet die Eigenschaften der Kontur (Fläche, Aspect Ratio, Kompaktheit).
+     * @brief Computes the properties of the contour (area, aspect ratio, compactness).
      */
     void calculateProperties();
 
     /**
-     * @brief Extrahiert Keypoints basierend auf der Kontur.
-     *        Füllt nur keypoints (für die Anzeige), nicht trackedPoints (für den Optical Flow).
-     * @param contour Vektor der Punkte, die die Kontur definieren.
+     * @brief Extracts keypoints based on the contour.
+     *        Fills only keypoints (for display), not trackedPoints (for optical flow).
+     * @param contour Vector of the points that define the contour.
      */
     void extractKeypoints(const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Berechnet das HSV-Histogramm für die Kontur.
-     * @param frame Das aktuelle Videoframe.
+     * @brief Computes the HSV histogram of the contour.
+     * @param frame The current video frame.
      */
     void computeHsvHistogram(const cv::Mat& frame);
 };

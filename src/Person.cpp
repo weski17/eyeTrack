@@ -1,11 +1,11 @@
 /**
  * @file Person.cpp
- * @brief Implementierung der Person-Klasse für das Tracking einzelner Personen.
+ * @brief Implementation of the Person class for tracking individual persons.
  *
- * Diese Datei enthält die Implementierung der Person-Klasse, die Eigenschaften wie
- * Kontur, Bounding Box, Centroid, Keypoints und HSV-Histogramm verwaltet. Sie bietet
- * Methoden zur Berechnung von Eigenschaften, Extraktion von Keypoints und Berechnung
- * von HSV-Histogrammen.
+ * This file contains the implementation of the Person class, which manages properties such as
+ * contour, bounding box, centroid, keypoints and HSV histogram. It provides
+ * methods for computing properties, extracting keypoints and computing
+ * HSV histograms.
  */
 
 #include "Person.hpp"
@@ -13,12 +13,12 @@
 #include <opencv2/highgui.hpp>
 #include <opencv2/features2d.hpp>
 
-// Standardkonstruktor
+// Default constructor
 /**
- * @brief Standardkonstruktor der Person-Klasse.
+ * @brief Default constructor of the Person class.
  *
- * Initialisiert eine Person mit Standardwerten. Die ID wird auf -1 gesetzt, und alle
- * numerischen Eigenschaften werden auf 0. Der Centroid wird auf den Punkt (0,0) gesetzt.
+ * Initializes a person with default values. The ID is set to -1 and all
+ * numeric properties are set to 0. The centroid is set to the point (0,0).
  */
 Person::Person() 
     : id(-1), 
@@ -27,16 +27,16 @@ Person::Person()
       aspectRatio(0.0), 
       compactness(0.0) {}
 
-// Konstruktor mit ID und Kontur
+// Constructor with ID and contour
 /**
- * @brief Konstruktor der Person-Klasse mit ID und Kontur.
+ * @brief Constructor of the Person class with ID and contour.
  *
- * Initialisiert eine Person mit einer eindeutigen ID und einer gegebenen Kontur.
- * Berechnet anschließend die abhängigen Eigenschaften wie Fläche, Bounding Box, Centroid,
- * Aspektverhältnis und Kompaktheit.
+ * Initializes a person with a unique ID and a given contour.
+ * Then computes the dependent properties such as area, bounding box, centroid,
+ * aspect ratio and compactness.
  *
- * @param id Eindeutige ID der Person.
- * @param contour Kontur der Person als Vektor von Punkten.
+ * @param id Unique ID of the person.
+ * @param contour Contour of the person as a vector of points.
  */
 Person::Person(int id, const std::vector<cv::Point>& contour) 
     : id(id), 
@@ -44,50 +44,50 @@ Person::Person(int id, const std::vector<cv::Point>& contour)
     calculateProperties();
 }
 
-// Destruktor
+// Destructor
 /**
- * @brief Destruktor der Person-Klasse.
+ * @brief Destructor of the Person class.
  *
- * Gibt alle Ressourcen frei, die von der Person-Klasse verwendet werden.
+ * Releases all resources used by the Person class.
  */
 Person::~Person() {}
 
-// Getter und Setter
+// Getters and setters
 
 /**
- * @brief Gibt die ID der Person zurück.
- * @return Die eindeutige ID der Person.
+ * @brief Returns the ID of the person.
+ * @return The unique ID of the person.
  */
 int Person::getId() const {
     return id;
 }
 
 /**
- * @brief Setzt die ID der Person.
- * @param id Die eindeutige ID, die der Person zugewiesen werden soll.
+ * @brief Sets the ID of the person.
+ * @param id The unique ID to assign to the person.
  */
 void Person::setId(int id) {
     this->id = id;
 }
 
 /**
- * @brief Gibt die Kontur der Person zurück.
- * @return Eine Referenz auf den Vektor der Punkte, die die Kontur definieren.
+ * @brief Returns the contour of the person.
+ * @return A reference to the vector of points that define the contour.
  */
 const std::vector<cv::Point>& Person::getContour() const {
     return contour;
 }
 
 /**
- * @brief Setzt die Kontur der Person und berechnet abhängige Eigenschaften.
+ * @brief Sets the contour of the person and computes dependent properties.
  *
- * Aktualisiert die Kontur der Person und berechnet anschließend die
- * abhängigen Eigenschaften wie Fläche, Bounding Box, Centroid, Aspektverhältnis
- * und Kompaktheit. Zusätzlich wird das HSV-Histogramm basierend auf dem aktuellen Frame
- * berechnet.
+ * Updates the contour of the person and then computes the
+ * dependent properties such as area, bounding box, centroid, aspect ratio
+ * and compactness. In addition, the HSV histogram is computed from the current
+ * frame.
  *
- * @param contour Neue Kontur der Person als Vektor von Punkten.
- * @param frame Aktuelles Videoframe, das für die Histogrammberechnung verwendet wird.
+ * @param contour New contour of the person as a vector of points.
+ * @param frame Current video frame used for computing the histogram.
  */
 void Person::setContour(const std::vector<cv::Point>& contour, const cv::Mat& frame) {
     this->contour = contour;
@@ -96,120 +96,120 @@ void Person::setContour(const std::vector<cv::Point>& contour, const cv::Mat& fr
 }
 
 /**
- * @brief Gibt den Centroid (Schwerpunkt) der Person zurück.
- * @return Der Centroid der Person als cv::Point.
+ * @brief Returns the centroid of the person.
+ * @return The centroid of the person as cv::Point.
  */
 cv::Point Person::getCentroid() const {
     return centroid;
 }
 
 /**
- * @brief Setzt den Centroid (Schwerpunkt) der Person.
- * @param centroid Der neue Centroid als cv::Point.
+ * @brief Sets the centroid of the person.
+ * @param centroid The new centroid as cv::Point.
  */
 void Person::setCentroid(const cv::Point& centroid) {
     this->centroid = centroid;
 }
 
 /**
- * @brief Gibt die Bounding Box der Kontur zurück.
- * @return Die Bounding Box als cv::Rect.
+ * @brief Returns the bounding box of the contour.
+ * @return The bounding box as cv::Rect.
  */
 cv::Rect Person::getBoundingBox() const {
     return boundingBox;
 }
 
 /**
- * @brief Gibt die Fläche der Kontur zurück.
- * @return Die Fläche der Kontur als double.
+ * @brief Returns the area of the contour.
+ * @return The area of the contour as double.
  */
 double Person::getArea() const {
     return area;
 }
 
 /**
- * @brief Gibt das Aspektverhältnis (Breite/Höhe) der Bounding Box zurück.
- * @return Das Aspektverhältnis als double.
+ * @brief Returns the aspect ratio (width/height) of the bounding box.
+ * @return The aspect ratio as double.
  */
 double Person::getAspectRatio() const {
     return aspectRatio;
 }
 
 /**
- * @brief Gibt die Kompaktheit der Kontur zurück.
- * @return Die Kompaktheit als double.
+ * @brief Returns the compactness of the contour.
+ * @return The compactness as double.
  */
 double Person::getCompactness() const {
     return compactness;
 }
 
 /**
- * @brief Gibt die Keypoints der Kontur zurück.
- * @return Eine Referenz auf den Vektor der Keypoints.
+ * @brief Returns the keypoints of the contour.
+ * @return A reference to the vector of keypoints.
  */
 const std::vector<cv::KeyPoint>& Person::getKeypoints() const {
     return keypoints;
 }
 
 /**
- * @brief Setzt die Keypoints der Kontur.
- * @param keypoints Der Vektor der Keypoints, die der Kontur zugeordnet werden sollen.
+ * @brief Sets the keypoints of the contour.
+ * @param keypoints The vector of keypoints to assign to the contour.
  */
 void Person::setKeypoints(const std::vector<cv::KeyPoint>& keypoints) {
     this->keypoints = keypoints;
 }
 
 /**
- * @brief Gibt die getrackten Punkte der Person zurück.
- * @return Eine Referenz auf den Vektor der getrackten Punkte als cv::Point2f.
+ * @brief Returns the tracked points of the person.
+ * @return A reference to the vector of tracked points as cv::Point2f.
  */
 const std::vector<cv::Point2f>& Person::getTrackedPoints() const {
     return trackedPoints;
 }
 
 /**
- * @brief Setzt die getrackten Punkte der Person.
- * @param points Der Vektor der Punkte, die getrackt werden sollen.
+ * @brief Sets the tracked points of the person.
+ * @param points The vector of points to be tracked.
  */
 void Person::setTrackedPoints(const std::vector<cv::Point2f>& points) {
     trackedPoints = points;
 }
 
 /**
- * @brief Gibt das HSV-Histogramm der Person zurück.
- * @return Das HSV-Histogramm als cv::Mat.
+ * @brief Returns the HSV histogram of the person.
+ * @return The HSV histogram as cv::Mat.
  */
 cv::Mat Person::getHsvHistogram() const {
     return hsvHistogram;
 }
 
 /**
- * @brief Setzt das HSV-Histogramm der Person.
- * @param histogram Das HSV-Histogramm, das der Person zugewiesen werden soll.
+ * @brief Sets the HSV histogram of the person.
+ * @param histogram The HSV histogram to assign to the person.
  */
 void Person::setHsvHistogram(const cv::Mat& histogram) {
     hsvHistogram = histogram;
 }
 
-// Eigenschaften berechnen
+// Compute properties
 
 /**
- * @brief Berechnet die Eigenschaften der Kontur (Fläche, Bounding Box, Centroid, Aspektverhältnis, Kompaktheit).
+ * @brief Computes the properties of the contour (area, bounding box, centroid, aspect ratio, compactness).
  *
- * Diese Methode berechnet die Fläche der Kontur, die Bounding Box, den Centroid (Schwerpunkt),
- * das Aspektverhältnis (Breite/Höhe) und die Kompaktheit (4π * Fläche / Umfang²) der Kontur.
- * Sie wird aufgerufen, wenn die Kontur gesetzt oder aktualisiert wird.
+ * This method computes the area of the contour, the bounding box, the centroid,
+ * the aspect ratio (width/height) and the compactness (4π * area / perimeter²) of the contour.
+ * It is called whenever the contour is set or updated.
  */
 void Person::calculateProperties() {
     if (contour.empty()) return;
 
-    // Fläche berechnen
+    // Compute the area
     area = cv::contourArea(contour);
 
-    // Bounding Box berechnen
+    // Compute the bounding box
     boundingBox = cv::boundingRect(contour);
 
-    // Schwerpunkt berechnen
+    // Compute the centroid
     cv::Moments moments = cv::moments(contour);
     if (moments.m00 != 0) {
         centroid = cv::Point(static_cast<int>(moments.m10 / moments.m00),
@@ -218,14 +218,14 @@ void Person::calculateProperties() {
         centroid = cv::Point(0, 0);
     }
 
-    // Aspektverhältnis (Breite/Höhe)
+    // Aspect ratio (width/height)
     if (boundingBox.height != 0) {
         aspectRatio = static_cast<double>(boundingBox.width) / boundingBox.height;
     } else {
         aspectRatio = 0.0;
     }
 
-    // Kompaktheit (4π * Fläche / Umfang²)
+    // Compactness (4π * area / perimeter²)
     double perimeter = cv::arcLength(contour, true);
     if (perimeter != 0) {
         compactness = (4 * CV_PI * area) / (perimeter * perimeter);
@@ -234,36 +234,36 @@ void Person::calculateProperties() {
     }
 }
 
-// Keypoints extrahieren
+// Extract keypoints
 
 /**
- * @brief Extrahiert Keypoints basierend auf der Kontur.
+ * @brief Extracts keypoints based on the contour.
  *
- * Diese Methode extrahiert Keypoints aus der Kontur der Person. Sie wählt Punkte in regelmäßigen
- * Abständen entlang der Kontur aus, um eine gleichmäßige Verteilung der Keypoints zu gewährleisten.
- * Gefüllt wird nur keypoints (für die Anzeige), nicht trackedPoints (für den Optical Flow).
+ * This method extracts keypoints from the contour of the person. It picks points at regular
+ * intervals along the contour to ensure an even distribution of the keypoints.
+ * Only keypoints (for display) is filled, not trackedPoints (for optical flow).
  *
- * @param contour Die Kontur der Person als Vektor von Punkten.
+ * @param contour The contour of the person as a vector of points.
  */
 void Person::extractKeypoints(const std::vector<cv::Point>& contour) {
     std::vector<cv::KeyPoint> contourKeypoints;
-    int step = std::max(1, static_cast<int>(contour.size() / 100)); // Schrittgröße bestimmen
+    int step = std::max(1, static_cast<int>(contour.size() / 100)); // Determine the step size
     for (size_t i = 0; i < contour.size(); i += step) {
         cv::Point2f pt = contour[i];
-        cv::KeyPoint keyPoint(pt, 2.0f); // Erstelle KeyPoint mit einer Größe von 2.0
+        cv::KeyPoint keyPoint(pt, 2.0f); // Create a KeyPoint with a size of 2.0
         contourKeypoints.push_back(keyPoint);
     }
-    keypoints = contourKeypoints; // Speichere extrahierte Keypoints
+    keypoints = contourKeypoints; // Store the extracted keypoints
 }
 
 /**
- * @brief Berechnet das HSV-Histogramm für die Kontur innerhalb eines Frames.
+ * @brief Computes the HSV histogram of the contour within a frame.
  *
- * Diese Methode extrahiert das Region of Interest (ROI) basierend auf der Bounding Box der Kontur,
- * konvertiert es in den HSV-Farbraum und berechnet das 2D-Histogramm für die Hue- und Saturation-Kanäle.
- * Anschließend wird das Histogramm normalisiert.
+ * This method extracts the region of interest (ROI) based on the bounding box of the contour,
+ * converts it to the HSV colour space and computes the 2D histogram of the hue and saturation channels.
+ * Then the histogram is normalized.
  *
- * @param frame Das aktuelle Videoframe, das für die Histogrammberechnung verwendet wird.
+ * @param frame The current video frame used for computing the histogram.
  */
 void Person::computeHsvHistogram(const cv::Mat& frame) {
     if (boundingBox.area() == 0 || frame.empty()) return;

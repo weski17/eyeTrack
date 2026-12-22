@@ -4,16 +4,16 @@
 startmenu
 build/
 
-# --- Videos und Ausgaben (nicht committen: groß und oft mit Personen im Bild) ---
+# --- Videos and outputs (do not commit: large and often showing people) ---
 *.mp4
 *.avi
 *.mov
 data/
 data/output
-# data/output/video2.avi ist bereits versioniert und bleibt es: Es hält den Ordner
-# data/output/ vorhanden, ohne den das Tracking nicht startet (siehe docs/BUILD.md).
+# data/output/video2.avi is already tracked and stays that way: it keeps the folder
+# data/output/ in place, without which tracking does not start (see docs/BUILD.md).
 
-# --- Editor / Betriebssystem ---
+# --- Editor / operating system ---
 .vscode/
 .idea/
 *.swp

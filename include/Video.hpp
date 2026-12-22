@@ -1,6 +1,6 @@
 /**
  * @file Video.hpp
- * @brief Zeichnet die Spielbälle in das Kamerabild.
+ * @brief Draws the game balls into the camera image.
  */
 #pragma once
 #ifndef VIDEO_HPP
@@ -9,12 +9,12 @@
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include "Ball.hpp"
-#include "BallFunktions.hpp"
+#include "BallFunctions.hpp"
 
 /**
- * @brief Ein Animationsschritt: Ball nachlegen, gefallene Bälle entfernen, bewegen und zeichnen.
- * @param frame Aktuelles Bild. Es wird direkt bemalt (cv::Mat teilt sich die Pixeldaten).
- * @return Das bemalte Bild
+ * @brief One animation step: add a ball, remove fallen balls, move and draw.
+ * @param frame Current image. It is painted on directly (cv::Mat shares the pixel data).
+ * @return The painted image
  */
 cv::Mat addBallsToPicture(cv::Mat frame);
 
