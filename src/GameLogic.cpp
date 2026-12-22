@@ -1,4 +1,7 @@
-// GameLogic.cpp
+/**
+ * @file GameLogic.cpp
+ * @brief Spielschleife, Kollisionen, Punktestand und Endbildschirm des Single Mode.
+ */
 #include "GameLogic.hpp"
 #include "Video.hpp"
 #include <iostream>
@@ -10,6 +13,7 @@ GameLogic::GameLogic(TrackingPipeline &trackingPipeline)
 
 GameLogic::~GameLogic() {}
 
+// Eine Runde: Kamerabild lesen, Person verfolgen, Bälle zeichnen, Treffer werten, anzeigen
 void GameLogic::runSingleMode(cv::VideoCapture &cap)
 {
     // Create a resizable OpenCV window
@@ -84,6 +88,8 @@ void GameLogic::runSingleMode(cv::VideoCapture &cap)
     cv::destroyAllWindows(); // Fenster schließen
 }
 
+// Treffer: Ein Konturpunkt liegt höchstens einen Ballradius vom Mittelpunkt entfernt.
+// Geprüft werden nur die Stützpunkte der Kontur (CHAIN_APPROX_SIMPLE), nicht die Fläche.
 void GameLogic::handleCollisions(const std::vector<cv::Point> &contour)
 {
     ballList.remove_if([&contour, this](Ball &ball)
@@ -103,6 +109,7 @@ void GameLogic::handleCollisions(const std::vector<cv::Point> &contour)
         return false; });
 }
 
+// cv::Scalar ist in BGR: (238, 26, 118) erscheint hier blauviolett, nicht pink wie im Menü
 void GameLogic::drawScore(cv::Mat &frame)
 {
     cv::putText(frame, "Score: " + std::to_string(score), cv::Point(10, 50),
@@ -111,6 +118,7 @@ void GameLogic::drawScore(cv::Mat &frame)
                 cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), 2);
 }
 
+// Eigenes SFML-Fenster mit Ergebnis. Kehrt erst zurück, wenn es geschlossen wird.
 void GameLogic::displayEndScreen()
 {
     sf::RenderWindow endWindow(sf::VideoMode(800, 600), "Game Over");
@@ -143,6 +151,7 @@ void GameLogic::displayEndScreen()
         (endWindow.getSize().x - resultText.getLocalBounds().width) / 2,
         (endWindow.getSize().y - resultText.getLocalBounds().height) / 2);
 
+    // Zielpunktzahl; muss zum Text "Winning Score: 15" in drawScore() passen
     const int targetScore = 15; // Beispielziel
     if (score >= targetScore)
     {
@@ -171,6 +180,7 @@ void GameLogic::displayEndScreen()
     iconSprite.setTexture(iconTexture);
     iconSprite.setScale(0.3f, 0.3f);
 
+    // Menü unter dem Ergebnis; das Symbol markiert die Auswahl
     const std::vector<std::string> options = {"New Game", "Exit"};
     std::vector<sf::Text> menuItems;
     for (size_t i = 0; i < options.size(); ++i)
@@ -224,6 +234,8 @@ void GameLogic::displayEndScreen()
                 {
                     if (selectedItemIndex == 0)
                     {
+                        // Neue Runde mit frisch geöffneter Kamera (rekursiver Aufruf).
+                        // Punktestand und Ball-Liste werden dabei nicht zurückgesetzt.
                         endWindow.close();
                         cv::VideoCapture newCap(0);
                         if (!newCap.isOpened())

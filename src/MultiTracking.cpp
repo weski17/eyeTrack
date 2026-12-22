@@ -6,6 +6,9 @@
  * Verarbeitung von Videoframes, Hintergrundsubtraktion, Konturenerkennung, Zuordnung
  * von Konturen zu Tracks, Anwendung von Optical Flow und Aktualisierung von Kalman-Filtern
  * verantwortlich ist. Zudem werden verschiedene Tracking-Metriken berechnet.
+ *
+ * Bekannte Grenzen sind an den betroffenen Stellen mit "Hinweis:" markiert und in
+ * docs/ALGORITHMEN.md zusammengefasst.
  */
 
 #include "MultiTracking.hpp"
@@ -50,6 +53,8 @@ void MultiTracking::initializeKalmanFilter(Person& person) {
     cv::Point centroid = person.getCentroid();
 
     // Initialisieren des Zustands
+    // Hinweis: Gesetzt wird statePre. Das erste predict() berechnet statePre aus
+    // statePost (noch 0) und überschreibt diese Startwerte.
     kalman.statePre.at<float>(0) = centroid.x;
     kalman.statePre.at<float>(1) = centroid.y;
     kalman.statePre.at<float>(2) = 0; // dx
@@ -156,6 +161,9 @@ void MultiTracking::assignContoursToTracks(const std::vector<std::vector<cv::Poi
             double histogramSimilarity = compareHistograms(person.getHsvHistogram(), contourHistogram);
 
             // Gesamtkosten berechnen
+            // Gewichtung: Distanz 0.4, Fläche, Seitenverhältnis und Histogramm je 0.2.
+            // Die Terme sind nicht normiert, die Flächendifferenz (Pixel²) dominiert.
+            // Kosten über 80 gelten als unpassend (1e9).
             double totalCost = 0.4 * distance + 0.2 * areaDifference + 0.2 * aspectRatioDifference + 0.2 * (1 - histogramSimilarity);   
             if (totalCost > 80.0) {
                 totalCost = 1e9; 
@@ -187,6 +195,8 @@ void MultiTracking::assignContoursToTracks(const std::vector<std::vector<cv::Poi
     }
 
     // Schritt 3: Tracks aktualisieren
+    // Der Zeilenindex t entspricht der Track-ID, weil IDs fortlaufend vergeben und
+    // Tracks nie entfernt werden.
     for (size_t t = 0; t < assignment.size(); ++t) {
         if (assignment[t] != -1) { // Wenn eine gültige Zuordnung existiert
             int contourIdx = assignment[t];
@@ -240,6 +250,9 @@ void MultiTracking::applyOpticalFlow(const cv::Mat& frame,  std::vector<std::vec
         // Wenn zu wenige Punkte vorhanden sind, extrahiere neue Keypoints
         if (trackedPoints.empty() || trackedPoints.size() < MIN_TRACKED_POINTS) {
             // Sicherstellen, dass trackId innerhalb der Konturenliste liegt
+            // Hinweis: Die Track-ID wird hier als Konturindex benutzt. Außerdem füllt
+            // extractKeypoints() nur keypoints, nicht trackedPoints. trackedPoints bleibt
+            // daher leer und der Lucas-Kanade-Zweig unten wird nicht erreicht.
             if (trackId >= contours.size()) {
                 std::cerr << "Track ID " << trackId << " ist außerhalb des Bereichs der Konturenliste!" << std::endl;
                 continue;
@@ -386,6 +399,9 @@ std::vector<int> MultiTracking::hungarianAlgorithm(const std::vector<std::vector
     int n = costMatrix.size();    // Anzahl der Tracks (Zeilen)
     int m = costMatrix[0].size(); // Anzahl der Konturen (Spalten)
 
+    // Hinweis: Ist eine ganze Zeile mit 1e9 belegt, macht die Reduktion daraus Nullen.
+    // Die Schwelle aus assignContoursToTracks() wirkt in diesem Fall nicht.
+
     // Schritt 1: Zeilenreduktion
     std::vector<std::vector<double>> reducedMatrix = costMatrix;
     for (int i = 0; i < n; ++i) {
@@ -406,7 +422,7 @@ std::vector<int> MultiTracking::hungarianAlgorithm(const std::vector<std::vector
         }
     }
 
-    // Zuordnung finden
+    // Zuordnung finden: gierig die erste freie Null je Zeile
     std::vector<int> assignment(n, -1);
     std::vector<bool> rowCovered(n, false);
     std::vector<bool> colCovered(m, false);
@@ -472,7 +488,7 @@ void MultiTracking::visualize(const cv::Mat& frame) const {
 
     cv::Mat output = frame.clone(); // Klone das Frame, wenn Änderungen nötig sind
 
-    // Prüfen, ob es Tracks gibt
+    // Prüfen, ob es Tracks gibt (ohne Tracks wird auch kein Videoframe geschrieben)
     if (tracks.empty()) {
         // Leere Anzeige, falls keine Konturen/Tracks vorhanden sind
         cv::imshow("Tracking", output); // Zeige nur das ursprüngliche Frame
@@ -639,6 +655,7 @@ void MultiTracking::processFrame(const cv::Mat& frame) {
 
     static bool groundTruthLoaded = false;
     if (!groundTruthLoaded) {
+       // Laden der Ground Truth ist deaktiviert (siehe docs/EVALUATION.md)
        // loadGroundTruth("rsrc/annotations.xml", frameCounter);
         groundTruthLoaded = true;
     }
@@ -650,6 +667,7 @@ void MultiTracking::processFrame(const cv::Mat& frame) {
     cv::Mat mask = applyKnn(frame);
     cv::imshow("applyKnn", mask); 
 
+    // Die ersten 30 Frames dienen dem Hintergrundmodell zum Einschwingen.
     // Bedingung: Nur wenn der Frame-Zähler größer als 30 ist, werden Schritt 3 und 4 ausgeführt
     if (frameCounter > 30) {
         // Schritt 3: Konturenerkennung
@@ -719,6 +737,7 @@ void MultiTracking::loadGroundTruth(const std::string& xmlFilePath, int& frameCo
         int boxCount = 0; // Debug: Anzahl der Bounding Boxes pro Track
 
         // Iterieren durch alle Bounding Boxes des Tracks
+        // Hinweis: Das CVAT-Attribut outside="1" (Objekt nicht sichtbar) wird nicht ausgewertet.
         for (tinyxml2::XMLElement* box = track->FirstChildElement("box"); box; box = box->NextSiblingElement("box")) {
             int frame = box->IntAttribute("frame");
             float xtl = box->FloatAttribute("xtl");
@@ -871,6 +890,7 @@ float MultiTracking::calculateMOTA() {
         int falsePositives = 0;
         int idSwitches = 0;
 
+        // Hinweis: Die Map wird je Frame neu angelegt, idSwitches bleibt dadurch 0.
         std::map<int, int> groundTruthToTrack;
         for (const auto& gtBox : groundTruthBoxes) {
             float bestIoU = 0.0f;
@@ -1041,6 +1061,7 @@ float MultiTracking::calculateMeanAveragePrecision() {
         }
 
         // Berechnung der Average Precision (AP) für das aktuelle Frame
+        // Hinweis: Die Summe beginnt bei i = 1, die erste Detektion zählt nicht mit.
         float averagePrecision = 0.0f;
         for (size_t i = 1; i < precisions.size(); ++i) {
             averagePrecision += precisions[i] * (recalls[i] - recalls[i - 1]);
@@ -1051,6 +1072,7 @@ float MultiTracking::calculateMeanAveragePrecision() {
     }
 
     // Mittelwert der Average Precision berechnen
+    // Hinweis: Geteilt wird durch die Zahl der Ground-Truth-Boxen, nicht der Frames.
     if (totalGroundTruths == 0) {
         return 0.0f; // Keine Ground-Truth-Daten
     }

@@ -1,3 +1,12 @@
+# Eye Track: Build mit GNU make. Aus dem Projektordner aufrufen.
+#
+#   make          baut ./startmenu
+#   make run      baut und startet das Programm
+#   make clean    entfernt Objektdateien und das Programm
+#   make help     listet die Ziele
+#
+# Voraussetzungen und bekannte Probleme (z. B. -lstdc++fs unter macOS): docs/BUILD.md
+
 # Compiler
 CXX = g++
 
@@ -32,7 +41,7 @@ SRCS = $(SRC_DIR)/main.cpp \
 OBJS = $(SRCS:$(SRC_DIR)/%.cpp=$(SRC_DIR)/%.o)
 
 # Standard-Ziel zum Erstellen des Projekts
-all: $(TARGET)
+all: $(TARGET) ## Programm bauen
 
 # Verknüpfe Objektdateien, um die endgültige ausführbare Datei zu erstellen
 $(TARGET): $(OBJS)
@@ -43,8 +52,15 @@ $(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp
 	$(CXX) $(CXXFLAGS) -I$(INC_DIR) -c $< -o $@
 
 # Bereinige das Projekt (entferne Objektdateien und die ausführbare Datei)
-clean:
+clean: ## Objektdateien und Programm entfernen
 	rm -f $(OBJS) $(TARGET)
 
+# Start aus dem Projektordner, weil Assets und Ausgaben relative Pfade haben
+run: $(TARGET) ## Bauen und starten
+	./$(TARGET)
+
+help: ## Diese Übersicht
+	@grep -E '^[a-z]+:.*##' $(firstword $(MAKEFILE_LIST)) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
+
 # Phony-Ziele
-.PHONY: all clean
+.PHONY: all clean run help

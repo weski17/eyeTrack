@@ -2,6 +2,9 @@
  * @file main.cpp
  * @brief Hauptprogramm für das Eye Track-Projekt.
  *
+ * Nach dem Ende eines gewählten Modus ist das Menüfenster geschlossen und das Programm
+ * beendet sich. Alle Pfade sind relativ, der Start muss aus dem Projektordner erfolgen.
+ *
  * Dieses Programm implementiert ein Startmenü mit SFML, führt Hintergrundsubtraktion, Multi-Object-Tracking
  * und andere Bildverarbeitungsaufgaben durch. Es verwendet OpenCV für die Bildverarbeitung
  * und SFML für die Benutzeroberfläche.

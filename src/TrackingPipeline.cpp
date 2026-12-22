@@ -1,3 +1,7 @@
+/**
+ * @file TrackingPipeline.cpp
+ * @brief Single-Object-Tracking auf Basis der größten Kontur der KNN-Maske.
+ */
 #include "TrackingPipeline.hpp"
 #include <queue>
 #include <fstream>
@@ -22,6 +26,7 @@ TrackingPipeline::~TrackingPipeline() {}
 // Kalman-Filter initialisieren
 void TrackingPipeline::initializeKalmanFilter()
 {
+    // Zustand (x, y, vx, vy), Messung (x, y): Modell konstanter Geschwindigkeit mit dt = 1 Frame
     kalmanFilter = cv::KalmanFilter(4, 2, 0);
     kalmanFilter.transitionMatrix = (cv::Mat_<float>(4, 4) << 1, 0, 1, 0,
                                      0, 1, 0, 1,
@@ -53,6 +58,7 @@ void TrackingPipeline::evaluateTrackingResults()
         return;
     }
 
+    // Referenz ist immer die erste gespeicherte Kontur
     // Berechne Bounding-Boxes
     cv::Rect predictedBox = cv::boundingRect(trackedPerson.getContour());
     cv::Rect groundTruthBox = cv::boundingRect(groundTruthContours[0]);
@@ -116,6 +122,8 @@ cv::Mat TrackingPipeline::applyKnn(const cv::Mat &frame)
     return backgroundSubtraction.improveMask(knn);
 }
 
+// Ablauf je Frame: Maske, größte Kontur, Keypoints, Optical Flow, Kalman-Filter.
+// Ergebnis für das Spiel ist allein die Kontur in trackedPerson.
 void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
 
     cv::Mat fgMask = applyKnn(frame);
@@ -126,7 +134,7 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
 
     // Größte gültige Kontur bestimmen
     std::vector<cv::Point> largestContour;
-    double maxArea = 2000.0;
+    double maxArea = 2000.0; // Mindestfläche in Pixel²; kleinere Konturen gelten als Rauschen
     for (const auto &contour : contours)
     {
         double area = cv::contourArea(contour);
@@ -145,6 +153,8 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
         extractKeypoints(largestContour);
 
         // Optical Flow anwenden, um Keypoints zu verfeinern
+        // Hinweis: Die Punkte stammen aus dem aktuellen Frame, werden aber als Positionen
+        // im vorherigen Frame an Lucas-Kanade übergeben.
         applyOpticalFlow(frame);
 
         // Kalman-Filter aktualisieren und neue Position schätzen
@@ -162,10 +172,13 @@ void TrackingPipeline::detectAndTrackPersons(const cv::Mat& frame) {
             updateKalmanFilter(cv::Point(static_cast<int>(meanPoint.x), static_cast<int>(meanPoint.y)));
         }
 
-        // Nach der Verarbeitung die Kontur speichern
+        // Nach der Verarbeitung die Kontur speichern.
+        // setContour() berechnet den Schwerpunkt aus der Kontur neu und überschreibt
+        // damit die Kalman-Vorhersage von oben.
         trackedPerson.setContour(largestContour,frame);
     } else {
 
+        // Keine ausreichend große Kontur: Zustand leeren, damit keine alte Kontur weiterwirkt
         isTracking = false;
         trackedPoints.clear();
         trackedPerson.setContour(std::vector<cv::Point>(), frame);
@@ -211,6 +224,7 @@ void TrackingPipeline::applyOpticalFlow(const cv::Mat &frame)
     }
     else
     {
+        // Erster Aufruf: nur das Graubild merken
         cv::cvtColor(frame, prevGrayFrame, cv::COLOR_BGR2GRAY);
     }
 }
@@ -219,6 +233,7 @@ void TrackingPipeline::applyOpticalFlow(const cv::Mat &frame)
 void TrackingPipeline::updateKalmanFilter(const cv::Point &measuredPoint)
 {
     cv::Mat measurement = (cv::Mat_<float>(2, 1) << measuredPoint.x, measuredPoint.y);
+    // Erst mit der Messung korrigieren, dann den nächsten Schritt vorhersagen
     kalmanFilter.correct(measurement);
     cv::Mat prediction = kalmanFilter.predict();
     cv::Point predictedPoint(prediction.at<float>(0), prediction.at<float>(1));
@@ -227,6 +242,8 @@ void TrackingPipeline::updateKalmanFilter(const cv::Point &measuredPoint)
 
 // Frame verarbeiten
 void TrackingPipeline::processFrame(cv::Mat& frame) {
+    // Der Writer wird einmal geöffnet, aber nirgends beschrieben. Er ist trotzdem eine
+    // Voraussetzung: Lässt sich die Datei nicht öffnen, findet kein Tracking statt.
     static cv::VideoWriter writer;
     static bool isWriterInitialized = false;
     const std::string outputPath = "data/output/video2.avi";
@@ -250,7 +267,7 @@ void TrackingPipeline::processFrame(cv::Mat& frame) {
     visualizeResults(frame);
 }
 
-//keine Visuallisereung mehr
+// Keine Visualisierung mehr: Die Kontur wird nur intern (Kollisionen) verwendet
 void TrackingPipeline::visualizeResults(cv::Mat &frame)
 {
     if (!isTracking)

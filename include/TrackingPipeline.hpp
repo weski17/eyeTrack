@@ -1,3 +1,10 @@
+/**
+ * @file TrackingPipeline.hpp
+ * @brief Single-Object-Tracking: KNN-Maske, größte Kontur, Keypoints, Optical Flow, Kalman-Filter.
+ *
+ * Der Single Mode (GameLogic) nutzt nur die Kontur aus getTrackedContour().
+ * Details und bekannte Grenzen: docs/ALGORITHMEN.md.
+ */
 #ifndef TRACKING_PIPELINE_HPP
 #define TRACKING_PIPELINE_HPP
 
@@ -10,7 +17,7 @@
 
 /**
  * @class TrackingPipeline
- * @brief Pipeline zur Objektnachverfolgung und -bewertung.
+ * @brief Verfolgt pro Frame die größte bewegte Kontur (eine Person).
  */
 class TrackingPipeline {
 public:
@@ -25,14 +32,18 @@ public:
     ~TrackingPipeline();
 
     /**
-     * @brief Verarbeitet einen einzelnen Frame.
+     * @brief Verarbeitet einen einzelnen Frame: Person erkennen und Zustand aktualisieren.
      * @param frame Der zu verarbeitende Frame.
+     * @note Beim ersten Aufruf wird data/output/video2.avi geöffnet. Schlägt das fehl
+     *       (z. B. weil der Ordner fehlt), kehrt die Methode ohne Tracking zurück.
+     *       Frames werden derzeit nicht in diese Datei geschrieben.
      */
     void processFrame(cv::Mat& frame);
 
     /**
-     * @brief Generiert Ground Truth für die Nachverfolgung.
+     * @brief Merkt sich die größte KNN-Kontur eines Frames als Referenz für die Bewertung.
      * @param frame Eingabeframe zur Ground-Truth-Erstellung.
+     * @note Wird derzeit nirgends aufgerufen; das ist keine manuell annotierte Ground Truth.
      */
     void generateGroundTruth(const cv::Mat& frame);
 
@@ -44,9 +55,9 @@ public:
 
 
     /**
-     * @brief Führt Hintergrundsubtraktion mittels KNN durch.
+     * @brief Vorverarbeitung, KNN-Subtraktion und improveMask() in einem Schritt.
      * @param frame Eingabeframe.
-     * @return Ergebnisframe nach Subtraktion.
+     * @return Binäre Vordergrundmaske. Auch der Multi Mode benutzt diese Methode.
      */
     cv::Mat applyKnn(const cv::Mat& frame);
 
@@ -64,25 +75,26 @@ private:
     void initializeKalmanFilter();
 
     /**
-     * @brief Extrahiert Keypoints aus einer Kontur.
+     * @brief Übernimmt jeden n-ten Konturpunkt (n = max(1, Punktzahl/100)) nach trackedPoints.
      * @param contour Eingabekontur.
      */
     void extractKeypoints(const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Wendet optischen Fluss auf den Frame an.
+     * @brief Verschiebt trackedPoints per Lucas-Kanade vom vorherigen zum aktuellen Graubild.
      * @param frame Eingabeframe.
      */
     void applyOpticalFlow(const cv::Mat& frame);
 
     /**
-     * @brief Aktualisiert den Kalman-Filter mit gemessenen Daten.
+     * @brief Korrigiert den Kalman-Filter mit der Messung und setzt den Schwerpunkt auf die Vorhersage.
      * @param measuredPoint Gemessener Punkt.
      */
     void updateKalmanFilter(const cv::Point& measuredPoint);
 
     /**
-     * @brief Bewertet die Tracking-Ergebnisse.
+     * @brief Vergleicht die Bounding Box der Person mit der ersten Referenzkontur (Positionsfehler, F-Score).
+     *        Wird nur von evaluateFrame() aufgerufen, das selbst nirgends aufgerufen wird.
      */
     void evaluateTrackingResults();
 
@@ -103,7 +115,7 @@ private:
     double calculateFScore(double precision, double recall);
 
     /**
-     * @brief Visualisiert die Ergebnisse auf dem Frame.
+     * @brief Platzhalter: Das Zeichnen der Kontur wurde entfernt, die Methode zeichnet nichts.
      * @param frame Der zu visualisierende Frame.
      */
     void visualizeResults(cv::Mat& frame);

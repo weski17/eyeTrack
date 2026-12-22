@@ -1,3 +1,7 @@
+/**
+ * @file BallFunktions.cpp
+ * @brief Nachschub und Aufräumen der globalen Ball-Liste.
+ */
 #include "BallFunktions.hpp"
 
 // Fügt neue Bälle hinzu, falls Platz ist

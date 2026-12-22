@@ -1,3 +1,7 @@
+/**
+ * @file Video.cpp
+ * @brief Ein Animationsschritt der Bälle auf dem Kamerabild.
+ */
 #include "Video.hpp"
 
 cv::Mat addBallsToPicture(cv::Mat frame) {

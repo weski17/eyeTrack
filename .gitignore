@@ -1,6 +1,21 @@
-*.mp4
+# --- Build ---
 *.o
-*.avi
-data/
+*.d
 startmenu
+build/
+
+# --- Videos und Ausgaben (nicht committen: groß und oft mit Personen im Bild) ---
+*.mp4
+*.avi
+*.mov
+data/
 data/output
+# data/output/video2.avi ist bereits versioniert und bleibt es: Es hält den Ordner
+# data/output/ vorhanden, ohne den das Tracking nicht startet (siehe docs/BUILD.md).
+
+# --- Editor / Betriebssystem ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
