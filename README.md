@@ -31,6 +31,13 @@ in which your own silhouette collects falling balls.
 
 The start menu offers three modes:
 
+<p align="center">
+  <img src="docs/assets/eyetrack-overview.png" alt="From camera to game: the start menu leads to background subtraction, single mode and multi mode" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 %%{init: {"flowchart": {"curve": "basis"}}}%%
 flowchart TB
@@ -52,6 +59,8 @@ flowchart TB
     class MULTI green
     class VID,GAME,IDS out
 ```
+
+</details>
 
 | Mode | Question | What happens |
 |:--|:--|:--|
