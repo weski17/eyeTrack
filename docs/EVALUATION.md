@@ -1,68 +1,68 @@
-# Daten und Evaluation
+# Data and evaluation
 
-## Eingaben
+## Inputs
 
-Das Programm arbeitet ausschließlich auf dem Live-Bild der Kamera `0`. Ein Datensatz oder Testvideos
-liegen nicht im Repository.
+The program works exclusively on the live image of camera `0`. The repository contains no dataset and
+no test videos.
 
 ## `rsrc/annotations.xml`
 
-Manuell erstellte Referenz-Boxen, exportiert aus [CVAT](https://www.cvat.ai/) (Format 1.1).
+Manually created reference boxes, exported from [CVAT](https://www.cvat.ai/) (format 1.1).
 
-| Eigenschaft | Wert |
+| Property | Value |
 |---|---|
-| Aufgabe | `Person_dataset`, Label `Person` |
-| Video | 369 Frames, 960×544 (das Video selbst ist nicht enthalten) |
+| Task | `Person_dataset`, label `Person` |
+| Video | 369 frames, 960×544 (the video itself is not included) |
 | Tracks | 2 |
-| Boxen | 512, in den Frames 88 bis 368 |
-| davon `outside="1"` (Objekt nicht sichtbar) | 55 |
+| Boxes | 512, in frames 88 to 368 |
+| of which `outside="1"` (object not visible) | 55 |
 
-Gelesen wird die Datei von `MultiTracking::loadGroundTruth`: je `<box>` die Attribute `frame`, `xtl`,
-`ytl`, `xbr`, `ybr`, gruppiert nach Frame. Der Aufruf in `processFrame` ist **auskommentiert**, im
-normalen Betrieb wird die Datei also nicht benutzt. `outside` wird beim Laden nicht ausgewertet.
+The file is read by `MultiTracking::loadGroundTruth`: for each `<box>` the attributes `frame`, `xtl`,
+`ytl`, `xbr`, `ybr`, grouped by frame. The call in `processFrame` is **commented out**, so the file is
+not used in normal operation. `outside` is not evaluated when loading.
 
-## Implementierte Metriken
+## Implemented metrics
 
-| Ebene | Metriken | Code | Wird aufgerufen? |
+| Level | Metrics | Code | Called? |
 |---|---|---|---|
-| Masken (pixelweise) | Precision, Recall, F1, Accuracy, IoU | `calculateMetrics`, `displayMetricsForMethods` | nein |
-| Single Object | Positionsfehler, F-Score der Boxen | `evaluateTrackingResults` | nein |
-| Multi Object | mittlere IoU, MOTA, F1, mAP (IoU-Schwelle 0.5) | `testIoU`, `calculateMOTA`, `calculateF1Score`, `calculateMeanAveragePrecision` | nein |
+| Masks (pixel-wise) | precision, recall, F1, accuracy, IoU | `calculateMetrics`, `displayMetricsForMethods` | no |
+| Single object | position error, F-score of the boxes | `evaluateTrackingResults` | no |
+| Multi object | mean IoU, MOTA, F1, mAP (IoU threshold 0.5) | `testIoU`, `calculateMOTA`, `calculateF1Score`, `calculateMeanAveragePrecision` | no |
 
-Vor einer neuen Auswertung sind diese Punkte zu beachten:
+Keep the following points in mind before a new evaluation:
 
-- Die Multi-Object-Metriken vergleichen jeden Ground-Truth-Frame mit dem Zustand der Tracks **zum
-  Zeitpunkt des Aufrufs**. Es wird keine Vorhersage je Frame gespeichert.
-- MOTA zählt keine ID-Switches, weil die Zuordnung je Frame neu aufgebaut wird.
-- Bei der mAP fehlt der Beitrag der ersten Detektion, und geteilt wird durch die Zahl der Boxen statt
-  durch die Zahl der Frames.
-- `generateGroundTruth` und `loadFirstFrameAsGroundTruth` erzeugen Referenzen aus den eigenen Masken.
-  Das ist keine unabhängige Ground Truth.
+- The multi-object metrics compare every ground truth frame with the state of the tracks **at the time
+  of the call**. No per-frame prediction is stored.
+- MOTA counts no ID switches because the assignment is rebuilt for every frame.
+- The mAP misses the contribution of the first detection, and it divides by the number of boxes instead
+  of the number of frames.
+- `generateGroundTruth` and `loadFirstFrameAsGroundTruth` create references from the program's own
+  masks. This is not independent ground truth.
 
-## Ergebnisse aus Meilenstein 3
+## Results from milestone 3
 
-Quelle: [Präsentation vom 13.12.2024](milestones/Meilenstein3_W.Eskeif_M.T.Dawalibi.pdf),
-Single-Object-Tracking, mittlere IoU gegen Ground-Truth-Boxen.
+Source: [presentation of 13 December 2024](milestones/Meilenstein3_W.Eskeif_M.T.Dawalibi.pdf) (in
+German), single-object tracking, mean IoU against ground truth boxes.
 
-| Szene | Ø IoU | Einordnung in der Präsentation |
+| Scene | Mean IoU | Assessment in the presentation |
 |---|--:|---|
-| Statische Umgebung | 0,85 | höchste Genauigkeit |
-| Verdeckung | 0,80 | gute Leistung |
-| Dynamische Umgebung | 0,58 | geringste Genauigkeit |
+| Static environment | 0.85 | highest accuracy |
+| Occlusion | 0.80 | good performance |
+| Dynamic environment | 0.58 | lowest accuracy |
 
-**Nicht aus dem Repository reproduzierbar:** Die Videos fehlen, die Auswertung ist nicht angeschlossen,
-und `annotations.xml` ist jünger als die Präsentation (Januar 2025).
+**Not reproducible from the repository:** the videos are missing, the evaluation is not wired up, and
+`annotations.xml` is newer than the presentation (January 2025).
 
-Die Präsentation beschreibt außerdem einen früheren Stand. Abweichungen zum aktuellen Code:
+The presentation also describes an earlier state. Differences from the current code:
 
-| Parameter | Präsentation | Code |
+| Parameter | Presentation | Code |
 |---|---|---|
-| Mindestfläche der Kontur | 4000 px² | 2000 px² (Single), 4500 px² (Multi) |
-| Lucas-Kanade | `maxLevel` 2, eigene Abbruchkriterien | OpenCV-Standardparameter |
-| Bounding Box im Bild | eingezeichnet | im Single Mode wird nichts mehr eingezeichnet |
+| Minimum contour area | 4000 px² | 2000 px² (single), 4500 px² (multi) |
+| Lucas-Kanade | `maxLevel` 2, own termination criteria | OpenCV default parameters |
+| Bounding box in the image | drawn | nothing is drawn any more in Single Mode |
 
-## Ausgabevideos
+## Output videos
 
-Die Modi legen ihre Ausgaben unter `data/output/` ab, siehe
-[Architektur](ARCHITEKTUR.md#gelesene-und-geschriebene-dateien). Neue Aufnahmen zeigen in der Regel
-Personen und gehören nicht ins Repository; `.gitignore` schließt sie aus.
+The modes store their outputs under `data/output/`, see
+[Architecture](ARCHITECTURE.md#files-read-and-written). New recordings usually show people and do not
+belong in the repository; `.gitignore` excludes them.

@@ -1,142 +1,142 @@
-# Algorithmen
+# Algorithms
 
-Dieses Dokument beschreibt, was der Code **tatsächlich tut**. Abweichungen zwischen Absicht und
-Verhalten stehen unter [Bekannte Grenzen](#bekannte-grenzen).
+This document describes what the code **actually does**. Differences between intention and behaviour
+are listed under [Known limitations](#known-limitations).
 
-## 1. Vorverarbeitung
+## 1. Preprocessing
 
-`applyPreprocessing`: Gauß-Weichzeichner 3×3 mit Sigma 0.2 auf dem BGR-Bild. Bei diesem Sigma sind die
-Nachbargewichte so klein, dass sich 8-Bit-Bilder praktisch nicht ändern.
+`applyPreprocessing`: 3×3 Gaussian blur with sigma 0.2 on the BGR image. With this sigma the neighbour
+weights are so small that 8-bit images practically do not change.
 
-## 2. Hintergrundsubtraktion
+## 2. Background subtraction
 
 ### 2.1 KNN
 
-| Parameter | Wert |
+| Parameter | Value |
 |---|---|
-| Historie | 50 Frames |
+| History | 50 frames |
 | `dist2Threshold` | 400 |
-| Schattenerkennung | an, Schwelle 0.5 |
+| Shadow detection | on, threshold 0.5 |
 
-Nach `apply` entfernt eine Schwelle von 200 die als Schatten markierten Pixel. Anschließend werden
-Canny-Kanten (50/150) mit der Maske geschnitten und wieder vereinigt.
+After `apply`, a threshold of 200 removes the pixels marked as shadow. Then Canny edges (50/150) are
+intersected with the mask and merged with it again.
 
 ### 2.2 MOG2
 
-| Parameter | Wert |
+| Parameter | Value |
 |---|---|
-| Historie | OpenCV-Standard |
+| History | OpenCV default |
 | `varThreshold` | 25 |
-| Schattenerkennung | an, Wert 127, Schwelle 0.5 |
+| Shadow detection | on, value 127, threshold 0.5 |
 
-Eine Schwelle von 127 behält nur echte Vordergrundpixel (255).
+A threshold of 127 keeps only true foreground pixels (255).
 
-### 2.3 Min/Max-Intervall (Eigenentwicklung)
+### 2.3 Min/max interval (own development)
 
 ```text
-Lernphase (Frames 1 bis 40):
-    je Pixel und Farbkanal Minimum und Maximum merken, Maske = leer
-Danach:
-    Toleranz = 4
-    Vordergrund  <=>  ein Kanal < min - Toleranz  oder  > max + Toleranz
-    Schatten     <=>  ein Kanal in [0.5 * min, min)
-    Maske        =    Vordergrund und nicht Schatten
+Learning phase (frames 1 to 40):
+    remember minimum and maximum per pixel and colour channel, mask = empty
+Afterwards:
+    Tolerance = 4
+    Foreground  <=>  a channel < min - tolerance  or  > max + tolerance
+    Shadow      <=>  a channel in [0.5 * min, min)
+    Mask        =    foreground and not shadow
 ```
 
-Das Modell wird nach der Lernphase nicht mehr angepasst. Während der Lernphase sollte die Szene daher
-leer sein.
+The model is no longer adapted after the learning phase. The scene should therefore be empty during
+the learning phase.
 
-### 2.4 Maskenbereinigung (`improveMask`)
+### 2.4 Mask cleanup (`improveMask`)
 
 ```mermaid
 flowchart LR
-    A[Maske] --> B[Otsu-Schwelle] --> C[Median 5×5] --> D[Dilatation 5×5] --> E[Closing 5×5] --> F[Opening 5×5]
+    A[Mask] --> B[Otsu threshold] --> C[Median 5×5] --> D[Dilation 5×5] --> E[Closing 5×5] --> F[Opening 5×5]
 ```
 
-## 3. Single-Object-Tracking (`TrackingPipeline`)
+## 3. Single-object tracking (`TrackingPipeline`)
 
-Je Frame:
+For each frame:
 
-1. **Maske:** Vorverarbeitung, KNN, `improveMask`.
-2. **Kontur:** `findContours` (`RETR_EXTERNAL`, `CHAIN_APPROX_SIMPLE`); gewählt wird die größte Kontur
-   über 2000 px². Gibt es keine, wird der Zustand geleert.
-3. **Keypoints:** jeder n-te Konturpunkt mit `n = max(1, Punktzahl / 100)` (ganzzahlig, also höchstens
-   199 Punkte).
-4. **Optical Flow:** pyramidales Lucas-Kanade (`calcOpticalFlowPyrLK`, OpenCV-Standardparameter);
-   Punkte ohne Treffer fallen weg.
-5. **Kalman-Filter:** Zustand `(x, y, vx, vy)`, Messung ist der Mittelwert der Punkte,
-   Prozessrauschen 1e-2, Messrauschen 1e-1.
-6. **Ergebnis:** `Person::setContour` speichert die Kontur und berechnet Box, Schwerpunkt, Fläche,
-   Seitenverhältnis, Kompaktheit und HSV-Histogramm.
+1. **Mask:** preprocessing, KNN, `improveMask`.
+2. **Contour:** `findContours` (`RETR_EXTERNAL`, `CHAIN_APPROX_SIMPLE`); the largest contour above
+   2000 px² is chosen. If there is none, the state is cleared.
+3. **Keypoints:** every n-th contour point with `n = max(1, number of points / 100)` (integer, so at
+   most 199 points).
+4. **Optical flow:** pyramidal Lucas-Kanade (`calcOpticalFlowPyrLK`, OpenCV default parameters);
+   points without a match are dropped.
+5. **Kalman filter:** state `(x, y, vx, vy)`, the measurement is the mean of the points, process noise
+   1e-2, measurement noise 1e-1.
+6. **Result:** `Person::setContour` stores the contour and computes box, centroid, area, aspect ratio,
+   compactness and HSV histogram.
 
-Eingezeichnet wird im Single Mode nichts von alledem; die Kontur dient nur der Kollisionsprüfung.
+In Single Mode none of this is drawn; the contour is only used for the collision check.
 
-## 4. Multi-Object-Tracking (`MultiTracking`)
+## 4. Multi-object tracking (`MultiTracking`)
 
 ```mermaid
 flowchart TB
-    M[KNN-Maske] --> W{mehr als 30 Frames?}
-    W -->|nein| V[Visualisieren]
-    W -->|ja| C[Konturen ab 4500 px²] --> K[Kostenmatrix Tracks × Konturen]
-    K --> H[Zuordnung] --> U[Tracks aktualisieren, neue Tracks anlegen]
-    U --> F[Optical Flow] --> KF[Kalman: predict und correct je Track] --> V
+    M[KNN mask] --> W{more than 30 frames?}
+    W -->|no| V[Visualize]
+    W -->|yes| C[Contours from 4500 px²] --> K[Cost matrix tracks × contours]
+    K --> H[Assignment] --> U[Update tracks, create new tracks]
+    U --> F[Optical flow] --> KF[Kalman: predict and correct per track] --> V
 ```
 
-### 4.1 Zuordnungskosten
+### 4.1 Assignment cost
 
 ```text
-Kosten = 0.4 · Schwerpunktabstand
-       + 0.2 · |Fläche Track - Fläche Kontur|
-       + 0.2 · |Seitenverhältnis Track - Seitenverhältnis Kontur|
-       + 0.2 · (1 - Histogramm-Korrelation)
-Kosten > 80  ->  1e9 (gesperrt)
+Cost = 0.4 · centroid distance
+     + 0.2 · |area of track - area of contour|
+     + 0.2 · |aspect ratio of track - aspect ratio of contour|
+     + 0.2 · (1 - histogram correlation)
+Cost > 80  ->  1e9 (blocked)
 ```
 
-Das HSV-Histogramm hat 50 Hue- und 60 Sättigungs-Klassen über der Bounding Box und wird mit
-`HISTCMP_CORREL` verglichen.
+The HSV histogram has 50 hue and 60 saturation bins over the bounding box and is compared with
+`HISTCMP_CORREL`.
 
-### 4.2 Zuordnung
+### 4.2 Assignment
 
-`hungarianAlgorithm` reduziert Zeilen und Spalten um ihr Minimum und wählt dann gierig die erste freie
-Null je Zeile. Das ist eine Vereinfachung der Ungarischen Methode ohne augmentierende Pfade. Konturen
-ohne Zuordnung werden zu neuen Tracks mit fortlaufender ID.
+`hungarianAlgorithm` reduces rows and columns by their minimum and then greedily picks the first free
+zero of each row. This is a simplification of the Hungarian method without augmenting paths. Contours
+without an assignment become new tracks with consecutive IDs.
 
-### 4.3 Kalman-Filter je Track
+### 4.3 Kalman filter per track
 
-Zustand `(x, y, vx, vy, ax, ay)`, Messung `(x, y)`, Messrauschen 1e-2. Das Prozessrauschen wird von
-der Geschwindigkeit abhängig gesetzt: 1e-3 ab mehr als 10 Pixel pro Frame, sonst 1e-4.
+State `(x, y, vx, vy, ax, ay)`, measurement `(x, y)`, measurement noise 1e-2. The process noise is set
+depending on the velocity: 1e-3 above 10 pixels per frame, otherwise 1e-4.
 
-## 5. Spielmechanik
+## 5. Game mechanics
 
-| Regel | Wert |
+| Rule | Value |
 |---|---|
-| Rundendauer | 60 s |
-| Bälle gleichzeitig | höchstens 10, ein neuer pro Frame |
-| Radius | 20 bis 40 px |
-| Start | oberer Rand, zufällige x-Position |
-| Fallgeschwindigkeit | 1 oder 2 px pro Frame |
-| Grün / Pink | +1 / -1 Punkt (nie unter 0) |
-| Treffer | ein Konturpunkt liegt höchstens einen Radius vom Ballmittelpunkt entfernt |
-| Gewonnen | ab 15 Punkten |
+| Round duration | 60 s |
+| Balls at the same time | at most 10, one new ball per frame |
+| Radius | 20 to 40 px |
+| Start | top edge, random x position |
+| Falling speed | 1 or 2 px per frame |
+| Green / pink | +1 / -1 point (never below 0) |
+| Hit | a contour point is at most one radius away from the ball centre |
+| Win | from 15 points |
 
-## Bekannte Grenzen
+## Known limitations
 
-Aus dem Lesen des Codes abgeleitet, nicht behoben und nicht durch Testläufe bestätigt. Die betroffenen
-Stellen sind im Quelltext mit Kommentaren markiert.
+Derived from reading the code, not fixed and not confirmed by test runs. The affected places are marked
+with comments in the source code.
 
-| Bereich | Verhalten |
+| Area | Behaviour |
 |---|---|
-| Single Mode | Der Kalman-Schwerpunkt wird direkt danach von `setContour` überschrieben; Optical Flow und Kalman beeinflussen das Spiel nicht. |
-| Single Mode | Lucas-Kanade erhält Punkte des aktuellen Frames als Positionen im vorherigen Frame. |
-| Multi Mode | Lucas-Kanade wird nie erreicht: `extractKeypoints` füllt `keypoints`, der Optical Flow liest `trackedPoints`. |
-| Multi Mode | Die Track-ID wird in `applyOpticalFlow` als Konturindex verwendet. |
-| Multi Mode | Tracks werden nie gelöscht; verschwundene Personen behalten ihre letzte Box. |
-| Multi Mode | Die Sperre 1e9 geht bei der Zeilenreduktion verloren, wenn eine ganze Zeile gesperrt ist. |
-| Multi Mode | Die Kosten sind nicht normiert, die Flächendifferenz in px² dominiert. |
-| Multi Mode | Die Startwerte des Kalman-Filters werden vom ersten `predict` überschrieben. |
-| Spiel | Die x-Geschwindigkeit wird auf 0 abgeschnitten, Bälle fallen senkrecht. |
-| Spiel | "New Game" setzt weder Punktestand noch Ball-Liste zurück. |
-| Spiel | Der Punktestand ist wegen der BGR-Reihenfolge blauviolett statt pink. |
-| BG Subtraction | Ohne OpenCV-Fenster erreicht die Taste `q` das Programm nicht; die Schleife läuft weiter. |
-| BG Subtraction | Die Intervall-Maske wird berechnet, aber nicht gespeichert. |
-| BG Subtraction | Der Canny-Schritt im KNN-Zweig ändert die Maske nicht (Kanten sind Teilmenge der Maske). |
+| Single Mode | The Kalman centroid is overwritten right afterwards by `setContour`; optical flow and Kalman do not affect the game. |
+| Single Mode | Lucas-Kanade receives points of the current frame as positions in the previous frame. |
+| Multi Mode | Lucas-Kanade is never reached: `extractKeypoints` fills `keypoints`, the optical flow reads `trackedPoints`. |
+| Multi Mode | The track ID is used as a contour index in `applyOpticalFlow`. |
+| Multi Mode | Tracks are never deleted; persons who have disappeared keep their last box. |
+| Multi Mode | The 1e9 block is lost during row reduction if a whole row is blocked. |
+| Multi Mode | The costs are not normalized, the area difference in px² dominates. |
+| Multi Mode | The initial values of the Kalman filter are overwritten by the first `predict`. |
+| Game | The x velocity is truncated to 0, balls fall straight down. |
+| Game | "New Game" resets neither the score nor the ball list. |
+| Game | The score is blue-violet instead of pink because of the BGR order. |
+| BG Subtraction | Without an OpenCV window the key `q` does not reach the program; the loop keeps running. |
+| BG Subtraction | The interval mask is computed but not saved. |
+| BG Subtraction | The Canny step in the KNN branch does not change the mask (the edges are a subset of the mask). |

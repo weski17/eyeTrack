@@ -1,19 +1,19 @@
-# Build und Troubleshooting
+# Build and troubleshooting
 
-## Abhängigkeiten
+## Dependencies
 
-| Paket | Wofür | Hinweis |
+| Package | Purpose | Note |
 |---|---|---|
-| C++17-Compiler, GNU make | Build | |
-| `pkg-config` | findet OpenCV (`opencv4`) | |
-| OpenCV 4 **mit contrib** | Bildverarbeitung | Der Code bindet `opencv2/bgsegm.hpp` und `opencv2/optflow.hpp` ein. |
-| SFML **2.x** (graphics, window, system, audio) | Menü, Endbildschirm, Musik | SFML 3 hat eine andere API und passt nicht. |
-| nlohmann/json | Header in `TrackingPipeline.hpp` | |
-| TinyXML2 | Annotationen | liegt in `src/` und `include/` |
+| C++17 compiler, GNU make | build | |
+| `pkg-config` | finds OpenCV (`opencv4`) | |
+| OpenCV 4 **with contrib** | image processing | The code includes `opencv2/bgsegm.hpp` and `opencv2/optflow.hpp`. |
+| SFML **2.x** (graphics, window, system, audio) | menu, end screen, music | SFML 3 has a different API and does not fit. |
+| nlohmann/json | header in `TrackingPipeline.hpp` | |
+| TinyXML2 | annotations | included in `src/` and `include/` |
 
-Es gibt kein CMake; gebaut wird mit dem `makefile`.
+There is no CMake; the project is built with the `makefile`.
 
-Die Installationsbefehle unten sind nicht in diesem Repository getestet.
+The installation commands below have not been tested in this repository.
 
 ```bash
 # Ubuntu / Debian
@@ -23,24 +23,23 @@ sudo apt install g++ make pkg-config libopencv-dev libopencv-contrib-dev libsfml
 brew install opencv sfml@2 nlohmann-json pkg-config
 ```
 
-## Bauen und Starten
+## Building and running
 
 ```bash
-make                          # baut ./startmenu
-mkdir -p data/output/video    # nötig für die Videos aus "BG Subtraction"
-make run                      # oder ./startmenu, immer aus dem Projektordner
-make clean                    # Objektdateien und Programm entfernen
+make                          # builds ./startmenu
+mkdir -p data/output/video    # required for the videos from "BG Subtraction"
+make run                      # or ./startmenu, always from the project folder
+make clean                    # remove object files and the program
 ```
 
-Nach Änderungen an Headern einmal `make clean` ausführen: Das makefile verfolgt Header-Abhängigkeiten
-nicht.
+After changing headers, run `make clean` once: the makefile does not track header dependencies.
 
 ## Troubleshooting
 
 ### `ld: library 'stdc++fs' not found` (macOS)
 
-Apple Clang braucht und kennt diese Bibliothek nicht. Die Linker-Flags lassen sich beim Aufruf
-überschreiben:
+Apple Clang neither needs nor knows this library. The linker flags can be overridden on the command
+line:
 
 ```bash
 make LDFLAGS="-lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio $(pkg-config --libs opencv4)"
@@ -48,7 +47,7 @@ make LDFLAGS="-lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio $(pkg-con
 
 ### `'SFML/Graphics.hpp' file not found` (macOS, Homebrew)
 
-Das makefile setzt keine Suchpfade für SFML. Beide Überschreibungen zusammen:
+The makefile sets no search paths for SFML. Both overrides together:
 
 ```bash
 make CXX="g++ -I$(brew --prefix sfml@2)/include -I$(brew --prefix)/include -L$(brew --prefix sfml@2)/lib" \
@@ -57,36 +56,36 @@ make CXX="g++ -I$(brew --prefix sfml@2)/include -I$(brew --prefix)/include -L$(b
 
 ### `opencv2/bgsegm.hpp: No such file or directory`
 
-OpenCV wurde ohne die contrib-Module installiert.
+OpenCV was installed without the contrib modules.
 
-### `Fehler beim Öffnen der Kamera!`
+### `Failed to open the camera!`
 
-Es wird fest die Kamera `0` geöffnet. Prüfen, ob sie angeschlossen ist, nicht von einem anderen Programm
-belegt ist und das Terminal die Kamera benutzen darf.
+Camera `0` is hard-coded. Check that it is connected, not in use by another program and that the
+terminal is allowed to use the camera.
 
-### Schrift, Bilder oder Musik fehlen
+### Font, images or music are missing
 
-Alle Pfade sind relativ: aus dem Projektordner starten.
+All paths are relative: start the program from the project folder.
 
-### Single Mode zeigt Bälle, aber Treffer zählen nie
+### Single Mode shows balls, but hits never count
 
-- Der Ordner `data/output/` muss existieren. Lässt sich `data/output/video2.avi` nicht öffnen, findet
-  kein Tracking statt. Die Datei ist deshalb versioniert.
-- Die bewegte Fläche muss größer als 2000 px² sein; näher an die Kamera gehen.
+- The folder `data/output/` must exist. If `data/output/video2.avi` cannot be opened, no tracking takes
+  place. This is why the file is under version control.
+- The moving area must be larger than 2000 px²; move closer to the camera.
 
-### `git status` zeigt `data/output/video2.avi` als geändert
+### `git status` shows `data/output/video2.avi` as modified
 
-Der Single Mode öffnet diese Datei neu. Die Änderung nicht committen:
+Single Mode reopens this file. Do not commit the change:
 
 ```bash
 git restore data/output/video2.avi
 ```
 
-### Keine Videos nach "BG Subtraction"
+### No videos after "BG Subtraction"
 
-`data/output/video/` fehlt. Der Ordner wird nicht automatisch angelegt.
+`data/output/video/` is missing. The folder is not created automatically.
 
-### "BG Subtraction" reagiert nicht auf `q`
+### "BG Subtraction" does not react to `q`
 
-In diesem Modus gibt es kein Fenster, das Tasten empfängt. Mit `Strg`+`C` im Terminal beenden; die
-Videodateien sind dann möglicherweise unvollständig.
+This mode has no window that receives key presses. Quit with `Ctrl`+`C` in the terminal; the video
+files may then be incomplete.

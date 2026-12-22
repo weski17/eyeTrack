@@ -1,39 +1,39 @@
-# Architektur
+# Architecture
 
-Eye Track ist ein einzelnes C++17-Programm (`startmenu`). SFML stellt Menü, Endbildschirm und Musik,
-OpenCV übernimmt Kamera, Bildverarbeitung, Videoausgabe und die Fenster der Modi.
+Eye Track is a single C++17 program (`startmenu`). SFML provides the menu, end screen and music;
+OpenCV handles the camera, image processing, video output and the windows of the modes.
 
-## Module
+## Modules
 
-| Datei (`src/`, `include/`) | Verantwortung |
+| File (`src/`, `include/`) | Responsibility |
 |---|---|
-| `main.cpp` | SFML-Fenster, Objekte anlegen, Kamera `0` öffnen, Ereignisschleife |
-| `startmenu` | Menü zeichnen und bedienen, gewählten Modus ausführen |
-| `BackgroundSubtractionPipeline` | KNN, MOG2, Intervallverfahren, Maskenbereinigung, Metriken, Videos |
-| `TrackingPipeline` | Single-Object-Tracking; liefert Maske (`applyKnn`) und Kontur |
-| `MultiTracking` | Multi-Object-Tracking, Zuordnung, Visualisierung, FPS, Tracking-Metriken |
-| `Person` | Zustand eines Tracks: Kontur, Box, Schwerpunkt, Keypoints, HSV-Histogramm |
-| `GameLogic` | Spielschleife, Kollisionen, Punkte, Timer, Endbildschirm |
-| `Ball`, `BallFunktions`, `Video` | Bälle erzeugen, bewegen, entfernen und zeichnen |
-| `tinyxml2` | Fremdcode zum Lesen der Annotationen |
+| `main.cpp` | SFML window, create objects, open camera `0`, event loop |
+| `startmenu` | draw and operate the menu, run the selected mode |
+| `BackgroundSubtractionPipeline` | KNN, MOG2, interval method, mask cleanup, metrics, videos |
+| `TrackingPipeline` | single-object tracking; provides the mask (`applyKnn`) and the contour |
+| `MultiTracking` | multi-object tracking, assignment, visualization, FPS, tracking metrics |
+| `Person` | state of a track: contour, box, centroid, keypoints, HSV histogram |
+| `GameLogic` | game loop, collisions, score, timer, end screen |
+| `Ball`, `BallFunctions`, `Video` | create, move, remove and draw balls |
+| `tinyxml2` | third-party code for reading the annotations |
 
-## Überblick
+## Overview
 
 ```mermaid
 flowchart TB
-    subgraph UI [Oberfläche, SFML]
+    subgraph UI [User interface, SFML]
         MAIN[main.cpp] --> MENU[StartMenu]
-        END[Endbildschirm]
+        END[End screen]
     end
-    subgraph CORE [Bildverarbeitung, OpenCV]
+    subgraph CORE [Image processing, OpenCV]
         BG[BackgroundSubtractionPipeline]
         TP[TrackingPipeline]
         MT[MultiTracking]
         P[Person]
     end
-    subgraph GAME [Spiel]
+    subgraph GAME [Game]
         GL[GameLogic]
-        BALLS[Ball · BallFunktions · Video]
+        BALLS[Ball · BallFunctions · Video]
     end
 
     MENU -->|BG Subtraction| BG
@@ -46,10 +46,10 @@ flowchart TB
     TP --> P
     MT -->|applyKnn| TP
     MT --> P
-    MT -.->|Ground Truth, derzeit aus| XML[(rsrc/annotations.xml)]
+    MT -.->|Ground truth, currently off| XML[(rsrc/annotations.xml)]
 ```
 
-## Klassen
+## Classes
 
 ```mermaid
 classDiagram
@@ -83,14 +83,14 @@ classDiagram
         +setContour()
         +extractKeypoints()
     }
-    GameLogic --> TrackingPipeline : Referenz
+    GameLogic --> TrackingPipeline : reference
     TrackingPipeline *-- BackgroundSubtractionPipeline
     TrackingPipeline *-- Person
     MultiTracking *-- TrackingPipeline
     MultiTracking *-- "0..*" Person : tracks
 ```
 
-## Ablauf eines Frames im Single Mode
+## Processing of a frame in Single Mode
 
 ```mermaid
 sequenceDiagram
@@ -98,41 +98,40 @@ sequenceDiagram
     participant T as TrackingPipeline
     participant B as BackgroundSubtraction
     participant V as Video / Ball
-    G->>G: Kamerabild lesen
+    G->>G: read camera frame
     G->>T: processFrame(frame)
-    T->>B: Vorverarbeitung, KNN, improveMask
-    B-->>T: Maske
-    T->>T: größte Kontur, Keypoints, Optical Flow, Kalman
+    T->>B: preprocessing, KNN, improveMask
+    B-->>T: mask
+    T->>T: largest contour, keypoints, optical flow, Kalman
     G->>T: getTrackedContour()
-    T-->>G: Kontur
+    T-->>G: contour
     G->>V: addBallsToPicture(frame)
-    V-->>G: Bild mit Bällen
-    G->>G: Kollisionen, Punkte, Zeit, anzeigen
+    V-->>G: image with balls
+    G->>G: collisions, score, time, display
 ```
 
-Das Tracking sieht immer das unbemalte Kamerabild, die Bälle werden erst danach gezeichnet.
+The tracking always sees the unpainted camera image; the balls are only drawn afterwards.
 
-## Programmfluss
+## Program flow
 
-- Das SFML-Menü wird beim Start eines Modus **geschlossen**. Ist der Modus fertig, ist auch die
-  Schleife in `main` zu Ende und das Programm beendet sich.
-- Alle Modi laufen synchron im Hauptthread.
-- "New Game" auf dem Endbildschirm ruft `runSingleMode` rekursiv mit neu geöffneter Kamera auf.
-- Die Bälle liegen in einer globalen Liste (`ballList`).
+- The SFML menu is **closed** when a mode starts. Once the mode is finished, the loop in `main` has
+  ended as well and the program exits.
+- All modes run synchronously in the main thread.
+- "New Game" on the end screen calls `runSingleMode` recursively with a newly opened camera.
+- The balls are kept in a global list (`ballList`).
 
-## Gelesene und geschriebene Dateien
+## Files read and written
 
-Alle Pfade sind relativ zum Arbeitsverzeichnis.
+All paths are relative to the working directory.
 
-| Pfad | Richtung | Wer |
+| Path | Direction | Who |
 |---|---|---|
-| `font/Game-Of-Squids.ttf` | lesen | Menü, Endbildschirm |
-| `assets/fotos/hauptmenu.jpg`, `Symbol.png` | lesen | Menü (`Symbol.png` auch Endbildschirm) |
-| `assets/fotos/results.jpg` | lesen | Endbildschirm |
-| `assets/audio/Voicy_Squid-Game-OST-Pink-Soldiers.ogg` | lesen | Menümusik |
-| `data/output/video/{MOG2,KNN,Codebook}IMPROVED.avi` | schreiben | BG Subtraction (Codebook-Datei bleibt ohne Frames) |
-| `data/output/video2.avi` | öffnen | Single Mode (es werden keine Frames geschrieben) |
-| `data/output/tracking_output.avi` | schreiben | Multi Mode |
+| `font/Game-Of-Squids.ttf` | read | menu, end screen |
+| `assets/fotos/hauptmenu.jpg`, `Symbol.png` | read | menu (`Symbol.png` also end screen) |
+| `assets/fotos/results.jpg` | read | end screen |
+| `assets/audio/Voicy_Squid-Game-OST-Pink-Soldiers.ogg` | read | menu music |
+| `data/output/video/{MOG2,KNN,Codebook}IMPROVED.avi` | write | BG Subtraction (the Codebook file stays without frames) |
+| `data/output/video2.avi` | open | Single Mode (no frames are written) |
+| `data/output/tracking_output.avi` | write | Multi Mode |
 
-Die übrigen Dateien in `assets/audio/` und `assets/fotos/startMenu.png` werden vom Programm nicht
-geladen.
+The other files in `assets/audio/` and `assets/fotos/startMenu.png` are not loaded by the program.

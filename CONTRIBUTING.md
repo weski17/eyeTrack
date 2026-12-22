@@ -1,33 +1,34 @@
-# Regeln für dieses Repository
+# Rules for this repository
 
 ## Commits: Conventional Commits
 
 ```
-<typ>(<optionaler bereich>): <kurze beschreibung im imperativ>
+<type>(<optional scope>): <short description in the imperative>
 ```
 
-Typen: `feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`. Ein Commit ist eine logische
-Änderung; Sammel-Commits wie `update` oder `wip` vermeiden.
+Types: `feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`. One commit is one logical
+change; avoid catch-all commits such as `update` or `wip`.
 
 ## Code
 
-- C++17, Einrückung mit 4 Leerzeichen (siehe `.editorconfig`).
-- Jede Datei, Klasse und öffentliche Methode bekommt einen Doxygen-Kommentar, wie bisher auf Deutsch.
-- Kommentare erklären das Warum und nennen Einschränkungen.
-- `tinyxml2` ist Fremdcode und wird nicht angepasst.
-- Ändert sich Verhalten, werden [`docs/ALGORITHMEN.md`](docs/ALGORITHMEN.md) und die Liste der
-  bekannten Grenzen mitgepflegt.
+- C++17, indentation with 4 spaces (see `.editorconfig`).
+- Every file, class and public method gets a Doxygen comment, written in English.
+- Comments explain the why and name restrictions.
+- Documentation, console messages and on-screen text are written in English.
+- `tinyxml2` is third-party code and is not modified.
+- If behaviour changes, [`docs/ALGORITHMS.md`](docs/ALGORITHMS.md) and the list of known limitations
+  are updated along with it.
 
-## Was nicht ins Repository gehört
+## What does not belong in the repository
 
-- Videos und Aufnahmen von Personen
-- Objektdateien und das gebaute Programm
-- Zugangsdaten
-- Fremdmaterial (Bilder, Audio, Schriften) ohne geklärte Lizenz
+- Videos and recordings of people
+- Object files and the built program
+- Credentials
+- Third-party material (images, audio, fonts) without a clarified license
 
-## Vor dem Push
+## Before pushing
 
-- [ ] `make clean && make` läuft durch
-- [ ] die betroffenen Modi wurden mit Kamera ausprobiert
-- [ ] die Dokumentation passt zum Code
-- [ ] `data/output/video2.avi` ist nicht versehentlich geändert
+- [ ] `make clean && make` runs through
+- [ ] the affected modes have been tried with a camera
+- [ ] the documentation matches the code
+- [ ] `data/output/video2.avi` has not been changed by accident
