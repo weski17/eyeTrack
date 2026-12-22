@@ -48,10 +48,19 @@ the learning phase.
 
 ### 2.4 Mask cleanup (`improveMask`)
 
+<p align="center">
+  <img src="assets/eyetrack-mask-cleanup.png" alt="Mask cleanup: Otsu threshold, median, dilation, closing and opening, each 5x5" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
     A[Mask] --> B[Otsu threshold] --> C[Median 5×5] --> D[Dilation 5×5] --> E[Closing 5×5] --> F[Opening 5×5]
 ```
+
+</details>
 
 ## 3. Single-object tracking (`TrackingPipeline`)
 
@@ -73,6 +82,13 @@ In Single Mode none of this is drawn; the contour is only used for the collision
 
 ## 4. Multi-object tracking (`MultiTracking`)
 
+<p align="center">
+  <img src="assets/eyetrack-multi-tracking.png" alt="Multi tracking per frame: KNN mask, contours, cost matrix, assignment, track update, optical flow, Kalman filter and visualization" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart TB
     M[KNN mask] --> W{more than 30 frames?}
@@ -81,6 +97,8 @@ flowchart TB
     K --> H[Assignment] --> U[Update tracks, create new tracks]
     U --> F[Optical flow] --> KF[Kalman: predict and correct per track] --> V
 ```
+
+</details>
 
 ### 4.1 Assignment cost
 

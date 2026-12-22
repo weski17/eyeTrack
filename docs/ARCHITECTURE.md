@@ -19,6 +19,13 @@ OpenCV handles the camera, image processing, video output and the windows of the
 
 ## Overview
 
+<p align="center">
+  <img src="assets/eyetrack-architecture.png" alt="Architecture in three layers: user interface, game and image processing" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart TB
     subgraph UI [User interface, SFML]
@@ -49,7 +56,16 @@ flowchart TB
     MT -.->|Ground truth, currently off| XML[(rsrc/annotations.xml)]
 ```
 
+</details>
+
 ## Classes
+
+<p align="center">
+  <img src="assets/eyetrack-classes.png" alt="Class diagram: StartMenu, GameLogic, TrackingPipeline, MultiTracking, BackgroundSubtractionPipeline and Person" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
 
 ```mermaid
 classDiagram
@@ -90,7 +106,16 @@ classDiagram
     MultiTracking *-- "0..*" Person : tracks
 ```
 
+</details>
+
 ## Processing of a frame in Single Mode
+
+<p align="center">
+  <img src="assets/eyetrack-sequence.png" alt="Sequence of one frame in single mode between GameLogic, TrackingPipeline, background subtraction and ball rendering" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
 
 ```mermaid
 sequenceDiagram
@@ -109,6 +134,8 @@ sequenceDiagram
     V-->>G: image with balls
     G->>G: collisions, score, time, display
 ```
+
+</details>
 
 The tracking always sees the unpainted camera image; the balls are only drawn afterwards.
 

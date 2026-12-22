@@ -147,6 +147,13 @@ make run                      # starts the program (always from the project fold
 
 From the sources to the modes:
 
+<p align="center">
+  <img src="docs/assets/eyetrack-build-run.png" alt="Build and run: the sources are built with make into startmenu, which starts background subtraction, single mode or multi mode" width="100%">
+</p>
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 %%{init: {"flowchart": {"curve": "basis"}}}%%
 flowchart LR
@@ -163,6 +170,8 @@ flowchart LR
     class S orange
     class T green
 ```
+
+</details>
 
 ### Controls
 
